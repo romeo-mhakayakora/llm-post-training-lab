@@ -1,28 +1,46 @@
-# Foundations and Setup
+# Foundations and setup — complete before Week 1
 
-Use this folder before Week 01 and revisit it whenever a later experiment breaks.
+This preparation module establishes the language-model, data, PyTorch and experiment concepts used in every later week.
 
-## Objectives
-- Understand the causal language-model training pipeline.
-- Build a reproducible Python/PyTorch environment.
-- Inspect datasets, tokenizers, chat templates, model configs, and hardware.
-- Establish fixed train/validation/test splits and experiment metadata.
+## Resources
+- [PyTorch tutorials](https://pytorch.org/tutorials/)
+- [Transformers documentation](https://huggingface.co/docs/transformers/index)
+- [Datasets documentation](https://huggingface.co/docs/datasets/index)
+- [Google Colab](https://colab.research.google.com/)
 
-## Tasks
-1. Record Python, PyTorch, CUDA, Transformers, Datasets, PEFT, and TRL versions.
-2. In Colab, print GPU name and available VRAM; do not assume a particular accelerator.
-3. Inspect a model config and tokenizer; print special tokens and chat template.
-4. Load a tiny dataset sample and inspect columns, nulls, lengths, duplicates, and examples.
-5. Write a split validator that rejects overlapping IDs or duplicate normalized examples across splits.
-6. Create a tiny batch and print input_ids, attention_mask, labels, decoded input, and decoded target.
-7. Calculate one cross-entropy example by hand and verify it in PyTorch.
+## Theory to understand
+- What pretraining learns and what post-training changes.
+- Tokens, token IDs, vocabulary, logits, softmax and next-token prediction.
+- Decoder-only causal language models and why position t predicts token t+1.
+- Examples, batches, sequences, labels and attention masks.
+- Train, validation and test splits; leakage, duplicates and reproducibility.
+- Parameters, gradients, optimisers, learning rates, batches, epochs and checkpoints.
 
-## Required outputs
-- environment.md
-- dataset_card.md
-- tensor_walkthrough.md
-- split_validation.py
-- tests/
-- one smoke-test notebook
+## Manual work
+1. Tokenise a short sentence and write its token IDs.
+2. Draw the input sequence and its one-token-shifted labels.
+3. Given three logits, calculate softmax probabilities and negative log-likelihood.
+4. Identify padding positions and explain why their labels must not contribute to loss.
+5. Calculate optimisation steps from dataset size, batch size and epochs.
 
-See the Week 00 section in [ROADMAP.md](../ROADMAP.md).
+## Implementation tasks
+1. Create a Python environment and install the repository requirements.
+2. Run CPU-only PyTorch tensor, forward-pass, backward-pass and optimiser-step tests.
+3. Load a small tokenizer and inspect tokenisation, special tokens and chat-template output.
+4. Inspect a tiny dataset sample; document columns, licence and quality issues.
+5. Create deterministic train/validation splits and record the seed and sample counts.
+6. Write a minimal training script that logs loss and saves/reloads a checkpoint.
+
+## Experiments
+- Overfit a tiny synthetic dataset to verify the training loop.
+- Change the learning rate and observe convergence or instability.
+- Compare token counts for differently formatted conversations.
+
+## Deliverable
+Working environment, foundations notebook, tokenisation examples, causal-LM loss exercise, tiny training script and setup report.
+
+## Compute allocation
+Laptop: all foundations work, CPU smoke tests, tokenisation and data inspection. Colab is not required.
+
+## Completion standard
+Do not begin Week 1 until you can explain the forward pass, shifted labels, masked loss, backward pass and optimiser update in your own words.
