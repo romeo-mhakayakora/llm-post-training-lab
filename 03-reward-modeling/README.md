@@ -43,3 +43,13 @@ Reward-model notebook, pairwise-loss implementation, trained checkpoint, evaluat
 
 ## Compute allocation
 Laptop: derivation, dataset inspection, batching tests and unit tests. Colab: model training if required; start with a small encoder before attempting a causal-LM reward head.
+
+## Part B — TRL assignment: `RewardTrainer`
+
+1. Finish and test your own scalar reward head and pairwise ranking loss first.
+2. Convert the same preference pairs into the dataset format required by the installed TRL `RewardTrainer`; inspect the chosen/rejected field names and tokenisation behaviour.
+3. Train a small reward model using the same base checkpoint and preference split where architecture compatibility permits.
+4. Evaluate both reward models on the same held-out pairs using pairwise accuracy, reward margins, and error examples.
+5. Compare the loss definition, reward-head initialisation, padding/truncation, sequence scoring, optimiser settings, and trainable parameters. Do not interpret raw reward scales as directly comparable unless calibrated.
+
+**Deliverable:** TRL RewardTrainer run/config, checkpoint, held-out ranking results, and implementation comparison.
