@@ -1,123 +1,121 @@
 # LLM Post-Training Lab
 
-A practical, mathematics-first course for understanding and implementing **post-training of pretrained language models**. The focus is how model parameters are updated after pretraining to improve instruction following, response quality, preference alignment, reasoning on defined tasks, and reliability under measurable objectives.
+A practical, mathematics-grounded course for understanding and **building post-training systems for pretrained language models**. The aim is to learn the theory and then spend substantial time implementing, training, evaluating, debugging, and improving real small-scale language-model experiments.
 
-This is an LLM post-training course—not a general reinforcement-learning course and not an AI-agent engineering course.
+This is an LLM post-training course—not a generic reinforcement-learning course and not an AI-agent architecture course.
 
-> **In scope:** data curation, supervised fine-tuning (SFT), LoRA/PEFT, preference learning, reward modelling, KL-regularised policy optimisation, LLM-specific policy gradients and PPO, DPO and selected variants, RL with verifiable rewards (RLVR), GRPO, rejection sampling, iterative SFT, distillation, evaluation, and research reproduction.
+> **In scope:** data curation, supervised fine-tuning (SFT), LoRA/PEFT, preference learning, reward modelling, KL-regularised optimisation, LLM-specific policy gradients and PPO, DPO and selected variants, RL with verifiable rewards (RLVR), GRPO, rejection sampling, iterative SFT, distillation, evaluation, and research reproduction.
 >
-> **Out of scope:** generic CartPole/gridworld projects, general agent architecture/orchestration, standalone tool-runtime engineering, inference serving/optimisation, and quantization.
+> **Out of scope:** generic CartPole/gridworld projects, general agent architecture/orchestration, standalone tool-runtime engineering, inference serving/optimisation, and quantization as a separate course module.
 
 ## The central question
 
-**How do we change the parameters of a pretrained language model through post-training, and how do we determine whether those changes genuinely improve it?**
+**How do we update a pretrained language model after pretraining, and how do we establish whether those parameter updates genuinely improve its behaviour?**
 
-Each method is studied through three connected layers:
+## Duration: 12 weeks
 
-1. **Theory:** objective functions, assumptions, derivations, optimisation dynamics, and failure modes.
-2. **Inspectable implementation:** implement core data transformations, log-probability calculations, losses, and update steps in PyTorch before relying on trainer abstractions.
-3. **Controlled experiment:** adapt a small language model, compare it with a baseline, evaluate on held-out prompts, inspect failures, and report limitations and uncertainty.
+Theory is studied in its respective week, alongside substantial practical work. We are **not** compressing all theory into Week 1, and we are **not** spending most of the course passively reading.
 
-## Duration: 12 core weeks, with flexible deep dives
+Each week follows the same cycle:
 
-The course has **12 core weeks**, not a fixed 20-week schedule. SFT and other comparatively direct methods should move efficiently. More difficult topics—especially DPO derivation, PPO, RLVR/GRPO, and rollout mechanics—can take additional study time if the learner needs it.
+1. Study the topic's concepts, mathematics, assumptions, and failure modes.
+2. Implement important mechanics yourself in PyTorch.
+3. Test tensor shapes, masks, token alignment, gradients, and edge cases.
+4. Integrate the implementation with a pretrained language model.
+5. Run a real small-scale training experiment that updates model parameters.
+6. Evaluate against the starting checkpoint on held-out prompts/tasks.
+7. Change meaningful variables, compare results, and debug failures.
+8. Save code, configs, checkpoints/adapters, metrics, and a technical report.
 
-The deep dives are extensions of the relevant week, not mandatory extra weeks for every topic. Do not spend extra weeks stretching SFT once its objectives, masking, implementation, and evaluation are understood.
+A CPU smoke test or synthetic-tensor loss test is not a substitute for a real model-training run. This distinction is especially important for PPO, RLVR, and GRPO.
 
-## Hardware and compute strategy
+## The 12-week progression
 
-- Use the laptop for reading, derivations, dataset inspection, preprocessing, CPU unit tests, small tensor experiments, and result analysis.
-- Use Colab GPU runtimes for model fine-tuning, generation-heavy experiments, reward-model experiments, and policy optimisation when needed.
-- Inspect the actual GPU model and available VRAM at the start of each session; runtime hardware varies.
-- Start with small models, short contexts, small microbatches, gradient accumulation, LoRA/QLoRA where appropriate, and gradient checkpointing when supported.
-- Save checkpoints, configs, seeds, logs, and evaluation outputs to persistent storage. Test checkpoint resume.
-- Model weights fitting in memory does not mean training will fit: activations, gradients, optimiser states, reference-model copies, and temporary buffers also consume memory.
-- Never report an experiment as successful solely because training loss or reward increased.
+| Week | Topic | Main practical outcome |
+|---:|---|---|
+| 00 | Foundations and evaluation baseline | Tested tokenisation, masking, causal-LM loss and log-probability utilities; fixed baseline evaluation suite |
+| 01 | Supervised fine-tuning | Curated instruction dataset, working SFT pipeline, trained checkpoint/adapter, baseline comparison |
+| 02 | LoRA and PEFT | Own LoRA layer, PEFT integration, rank/target-module experiments and parameter comparison |
+| 03 | Preference data and reward modelling | Preference-data pipeline, trained pairwise reward model, ranking metrics and reward-failure analysis |
+| 04 | KL regularisation and DPO foundations | Full derivation, tested KL/log-ratio calculations and DPO objective implementation |
+| 05 | DPO and preference-optimisation variants | Custom DPO loss, real LoRA DPO run, beta/data-quality ablations and TRL comparison |
+| 06 | Policy gradients / REINFORCE | Language-model rollouts, verifier rewards, sequence log probabilities and actual policy updates |
+| 07 | PPO for LLMs | Rollout/value/advantage pipeline, tested PPO mechanics and a constrained real LLM PPO experiment |
+| 08 | Reward design and RLVR | Task-generation/verifier harness, reward-hacking tests and actual verifiable-reward policy training |
+| 09 | GRPO | Group sampling, relative advantages, tested loss and real small-model GRPO experiment |
+| 10 | Rejection sampling and iterative SFT | Best-of-N selection, provenance-tracked synthetic dataset and another SFT iteration |
+| 11 | Distillation and research reproduction | Trained student, teacher/student comparison and a small reproducible paper experiment |
 
-## Model progression
+## Datasets, models, and tools
 
-| Purpose | Candidate model |
-|---|---|
-| Tensor/loss debugging and tiny experiments | SmolLM2-135M |
-| Small SFT and distillation experiments | SmolLM2-360M |
-| Main base model for SFT | Qwen2.5-0.5B Base |
-| Preference/RL policy | A compatible instruction-tuned or documented SFT checkpoint |
-| Selected scale-up checks | Qwen2.5-1.5B |
+The course uses small, inspectable subsets rather than attempting to train on enormous datasets.
 
-These are candidates, not mandatory dependencies. Before use, inspect the model card, licence, tokenizer, chat template, architecture support, and exact revision. Keep the starting checkpoint consistent in controlled algorithm comparisons.
+**Datasets**
+- [Capybara](https://huggingface.co/datasets/trl-lib/Capybara) — instruction/SFT practice.
+- [UltraFeedback Binarized](https://huggingface.co/datasets/trl-lib/ultrafeedback_binarized) — chosen/rejected preference pairs for reward modelling and DPO.
+- [Anthropic HH-RLHF](https://huggingface.co/datasets/Anthropic/hh-rlhf) — optional alternative preference dataset.
+- Synthetic arithmetic/structured-output tasks — deterministic rewards for REINFORCE, RLVR, and GRPO.
+- [GSM8K](https://huggingface.co/datasets/openai/gsm8k) and [IFEval](https://github.com/google-research/ifeval) — optional held-out evaluation diagnostics.
 
-## 12-week core curriculum
+Always inspect dataset cards, licences, schemas, revisions, provenance, and examples before use. Keep prompt/task-level train, validation, and test splits separate. The detailed dataset plan and recommended starter subset sizes are in [ROADMAP.md](ROADMAP.md).
 
-| Week | Topic | Main outcome | Extension if needed |
-|---:|---|---|---|
-| 00 | Foundations and evaluation baseline | Understand causal-LM training, token/sequence log probabilities, and baseline evaluation | More tensor-level exercises only if masks/log probabilities are unclear |
-| 01 | Data curation and SFT | Curate a small instruction dataset and run a transparent SFT experiment | Usually no extension; move on once the training loop and masking are correct |
-| 02 | LoRA and SFT data strategies | Implement LoRA and compare data/target construction choices | Optional LoRA rank/target-module ablation |
-| 03 | Preference data and reward modelling | Inspect preference pairs and train a pairwise reward model | Optional reward-model calibration and bias analysis |
-| 04 | KL-regularised optimisation and DPO derivation | Derive the optimal-policy relationship and DPO objective | Deep dive into assumptions, Bradley–Terry preferences, and KL constraints |
-| 05 | DPO implementation and variants | Implement DPO; understand IPO, KTO, and SimPO | Extend for variant loss implementations and controlled comparisons |
-| 06 | Policy gradients for language models | Derive and implement REINFORCE over generated token sequences | Optional variance-reduction and credit-assignment experiments |
-| 07 | PPO for LLM post-training | Understand token ratios, clipping, value/advantage, and reference KL | **Likely extension:** GAE, rollout bookkeeping, and a small end-to-end PPO update |
-| 08 | Reward design and RLVR | Validate rewards/verifiers and build a narrow verifiable language task | Optional difficulty calibration and reward-hacking test suite |
-| 09 | GRPO | Implement group-relative advantages and the LLM GRPO loss | **Likely extension:** group-size, length-bias, Dr. GRPO, and GSPO analysis |
-| 10 | Rollouts, rejection sampling, and iterative SFT | Understand rollout provenance and train from selected completions | Optional rollout staleness and best-of-N experiments |
-| 11 | Distillation, statistical evaluation, and final study | Complete a reproducible post-training comparison and report | Extend the final project rather than adding unrelated topics |
+**Model candidates**
+- SmolLM2-135M — tiny debugging and loss mechanics.
+- SmolLM2-360M — small SFT and distillation.
+- Qwen2.5-0.5B Base — main candidate for controlled experiments.
+- A compatible instruction-tuned or SFT checkpoint — preference/RL policy experiments.
+- Qwen2.5-1.5B — optional scale-up only when compute permits.
 
-## What makes the difficult modules longer?
+Check model cards, licences, revisions, tokenizers, chat templates, and architecture support. Keep the starting checkpoint fixed during controlled comparisons.
 
-- **DPO:** the derivation connects KL-regularised reward optimisation, the optimal policy, and pairwise preference modelling. Understanding this algebra is more important than memorising the final loss.
-- **PPO:** several moving parts must be distinguished: old/current policy, token-level ratios, clipping, advantages, value estimates, reference KL, and rollout data.
-- **RLVR/GRPO:** verifier correctness, task difficulty, group sampling, reward sparsity, advantage normalisation, and length effects all influence the learning signal.
-- **Rollout systems:** stale samples, sequence/token reductions, masks, and generation provenance can invalidate otherwise correct loss code.
+**Software**
+- Python, Jupyter/Colab, PyTorch
+- Hugging Face Transformers and Datasets
+- PEFT, TRL, Accelerate
+- pytest, NumPy, pandas, matplotlib
+- Weights & Biases or TensorBoard (optional; keep local CSV/JSON logs too)
+
+## Compute strategy
+
+- **Laptop:** data inspection/preparation, derivations, PyTorch loss code, unit tests, CPU smoke tests, and analysis.
+- **Colab GPU:** actual fine-tuning, response generation, reward modelling, and policy optimisation when the available runtime supports it.
+- Inspect the actual GPU and VRAM every session; do not assume a fixed Colab GPU.
+- Start with small models, short sequence lengths, small microbatches, gradient accumulation, and LoRA/PEFT.
+- Save checkpoints, configs, seeds, logs, and evaluation outputs to persistent storage; test checkpoint resume.
+- Report actual hardware and limitations. Do not describe a smoke test as a completed training experiment.
 
 ## Experiment standards
 
-Every experiment must record:
+Every run should record the research question, hypothesis, model revision, tokenizer/chat template, dataset revision/licence/splits, configuration, package versions, seed, hardware, training curves, baseline, held-out results, representative outputs, failures, limitations, and next experiment.
 
-- Research question, hypothesis, and intended behavioural change.
-- Model identifier, tokenizer, chat template, and exact revision where practical.
-- Dataset source, licence, filtering, deduplication, splits, and sample counts.
-- Training configuration, random seed, software versions, hardware, and runtime.
-- Baseline, validation procedure, and held-out evaluation procedure.
-- Training curves and method-specific metrics.
-- Multiple seeds or an explicit explanation of why only one run was feasible.
-- Representative successes, failures, and examples of reward/evaluation disagreement.
-- Limitations, uncertainty, and claims the experiment does **not** support.
-
-Keep test data untouched during model, prompt, reward, and hyperparameter selection. For small evaluation sets, report counts and uncertainty rather than presenting tiny score differences as conclusive.
+Keep evaluation prompts and generation settings fixed across checkpoint comparisons. Use multiple seeds when feasible and report uncertainty for small evaluation sets. A rise in training performance or reward alone does not prove behavioural improvement.
 
 ## Repository structure
 
-The repository folders are organised by method. The 12-week schedule groups related methods into a compact progression; a folder or README is a learning guide, not evidence that an implementation or experiment has already been completed.
+The repository is organised by method and supporting experiment artefacts. A README or folder is a learning guide, not evidence that an implementation or experiment has already been completed.
 
-```text
-.
-├── 00-foundations/
-├── 01-supervised-fine-tuning/
-├── 02-lora/
-├── 03-reward-modeling/
-├── 04-reinforcement-learning/
-├── 05-ppo/
-├── 06-dpo/
-├── 07-grpo-rlvr/
-├── 08-reward-design/
-├── 09-knowledge-distillation/
-├── 10-research-reproduction/
-├── 11-trl-comparison/
-├── 12-final-project/
-├── datasets/
-├── evaluations/
-├── experiments/
-├── reports/
-├── docs/
-├── README.md
-├── ROADMAP.md
-├── RESOURCES.md
-└── requirements.txt
-```
+    .
+    ├── 00-foundations/
+    ├── 01-supervised-fine-tuning/
+    ├── 02-lora/
+    ├── 03-reward-modeling/
+    ├── 04-reinforcement-learning/
+    ├── 05-ppo/
+    ├── 06-dpo/
+    ├── 07-grpo-rlvr/
+    ├── 08-reward-design/
+    ├── 09-knowledge-distillation/
+    ├── 10-research-reproduction/
+    ├── 11-trl-comparison/
+    ├── 12-final-project/
+    ├── datasets/
+    ├── evaluations/
+    ├── experiments/
+    ├── reports/
+    ├── docs/
+    ├── README.md
+    ├── ROADMAP.md
+    ├── RESOURCES.md
+    └── requirements.txt
 
-## Completion standard
-
-By the end, you should be able to explain and implement SFT, LoRA, reward modelling, KL-regularised policy optimisation, LLM-specific REINFORCE/PPO, DPO and selected variants, RLVR/GRPO, rejection sampling, iterative SFT, and distillation. You should also be able to design a defensible evaluation, diagnose common post-training failures, and communicate results in reproducible technical reports.
-
-See [ROADMAP.md](ROADMAP.md) for the detailed 12-week plan and flexible extensions, and [RESOURCES.md](RESOURCES.md) for papers, datasets, models, courses, and implementation references.
+See [ROADMAP.md](ROADMAP.md) for week-by-week study/build/run/measure/debug tasks and the dataset plan. See [RESOURCES.md](RESOURCES.md) for courses, papers, datasets, model cards, documentation, and evaluation references.
