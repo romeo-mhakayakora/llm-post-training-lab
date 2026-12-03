@@ -19,26 +19,26 @@ This module covers direct optimisation from preference comparisons and selected 
 For a prompt $x$, consider the idealised objective:
 
 $$
-\\mathbb{E}_{y\\sim\\pi(\\cdot\\mid x)}[r(x,y)]
+\mathbb{E}_{y\sim\pi(\cdot\mid x)}[r(x,y)]
 -
-\\beta\\,D_{\\mathrm{KL}}\\!\\left(
-\\pi(\\cdot\\mid x)\\,\\|\\,\\pi_{\\mathrm{ref}}(\\cdot\\mid x)
-\\right)
+\beta\,D_{\mathrm{KL}}\!\left(
+\pi(\cdot\mid x)\,\|\,\pi_{\mathrm{ref}}(\cdot\mid x)
+\right)
 $$
 
-Here, $\\pi$ is the policy being optimised, $\\pi_{\\mathrm{ref}}$ is the fixed reference policy, $r(x,y)$ is the reward, and $\\beta>0$ controls the KL penalty.
+Here, $\pi$ is the policy being optimised, $\pi_{\mathrm{ref}}$ is the fixed reference policy, $r(x,y)$ is the reward, and $\beta>0$ controls the KL penalty.
 
 ### 2. Write the idealised optimal policy
 
 Under the usual idealised assumptions:
 
 $$
-\\boxed{
-\\pi^*(y\\mid x)
+\boxed{
+\pi^*(y\mid x)
 =
-\\frac{1}{Z(x)}\\,
-\\pi_{\\mathrm{ref}}(y\\mid x)
-\\exp\\!\\left(\\frac{r(x,y)}{\\beta}\\right)
+\frac{1}{Z(x)}\,
+\pi_{\mathrm{ref}}(y\mid x)
+\exp\!\left(\frac{r(x,y)}{\beta}\right)
 }
 $$
 
@@ -49,13 +49,13 @@ The normalising term $Z(x)$ depends on the prompt, not on the completion.
 Taking the natural logarithm and rearranging gives:
 
 $$
-\\boxed{
+\boxed{
 r(x,y)
 =
-\\beta\\log
-\\frac{\\pi^*(y\\mid x)}{\\pi_{\\mathrm{ref}}(y\\mid x)}
+\beta\log
+\frac{\pi^*(y\mid x)}{\pi_{\mathrm{ref}}(y\mid x)}
 +
-\\beta\\log Z(x)
+\beta\log Z(x)
 }
 $$
 
@@ -64,78 +64,78 @@ $$
 Let $y_w$ be the chosen completion and $y_l$ the rejected completion. The Bradley–Terry model gives:
 
 $$
-P(y_w\\succ y_l\\mid x)
+P(y_w\succ y_l\mid x)
 =
-\\sigma\\!\\left(r(x,y_w)-r(x,y_l)\\right)
+\sigma\!\left(r(x,y_w)-r(x,y_l)\right)
 $$
 
 Substitute the implicit rewards:
 
 $$
-\\begin{aligned}
-P(y_w\\succ y_l\\mid x)
-=\\sigma\\Bigg(
-&\\beta\\log\\frac{\\pi^*(y_w\\mid x)}
-{\\pi_{\\mathrm{ref}}(y_w\\mid x)}
-+\\beta\\log Z(x)\\\\
--&\\beta\\log\\frac{\\pi^*(y_l\\mid x)}
-{\\pi_{\\mathrm{ref}}(y_l\\mid x)}
--\\beta\\log Z(x)
-\\Bigg)
-\\end{aligned}
+\begin{aligned}
+P(y_w\succ y_l\mid x)
+=\sigma\Bigg(
+&\beta\log\frac{\pi^*(y_w\mid x)}
+{\pi_{\mathrm{ref}}(y_w\mid x)}
++\beta\log Z(x)\\
+-&\beta\log\frac{\pi^*(y_l\mid x)}
+{\pi_{\mathrm{ref}}(y_l\mid x)}
+-\beta\log Z(x)
+\Bigg)
+\end{aligned}
 $$
 
 The prompt-dependent normalising terms cancel:
 
 $$
-\\beta\\log Z(x)-\\beta\\log Z(x)=0
+\beta\log Z(x)-\beta\log Z(x)=0
 $$
 
 Therefore:
 
 $$
-\\boxed{
-P(y_w\\succ y_l\\mid x)
+\boxed{
+P(y_w\succ y_l\mid x)
 =
-\\sigma\\!\\left(
-\\beta\\left[
-\\log\\frac{\\pi^*(y_w\\mid x)}{\\pi_{\\mathrm{ref}}(y_w\\mid x)}
+\sigma\!\left(
+\beta\left[
+\log\frac{\pi^*(y_w\mid x)}{\pi_{\mathrm{ref}}(y_w\mid x)}
 -
-\\log\\frac{\\pi^*(y_l\\mid x)}{\\pi_{\\mathrm{ref}}(y_l\\mid x)}
-\\right]
-\\right)
+\log\frac{\pi^*(y_l\mid x)}{\pi_{\mathrm{ref}}(y_l\mid x)}
+\right]
+\right)
 }
 $$
 
 ### 5. Obtain the DPO loss
 
-In training, the optimal policy is represented by the current parameterised policy $\\pi_\\theta$. The model's preference probability is:
+In training, the optimal policy is represented by the current parameterised policy $\pi_\theta$. The model's preference probability is:
 
 $$
-P_\\theta(y_w\\succ y_l\\mid x)
+P_\theta(y_w\succ y_l\mid x)
 =
-\\sigma\\!\\left(
-\\beta\\left[
-\\log\\frac{\\pi_\\theta(y_w\\mid x)}{\\pi_{\\mathrm{ref}}(y_w\\mid x)}
+\sigma\!\left(
+\beta\left[
+\log\frac{\pi_\theta(y_w\mid x)}{\pi_{\mathrm{ref}}(y_w\mid x)}
 -
-\\log\\frac{\\pi_\\theta(y_l\\mid x)}{\\pi_{\\mathrm{ref}}(y_l\\mid x)}
-\\right]
-\\right)
+\log\frac{\pi_\theta(y_l\mid x)}{\pi_{\mathrm{ref}}(y_l\mid x)}
+\right]
+\right)
 $$
 
 The negative log-likelihood for one preference pair is the DPO loss:
 
 $$
-\\boxed{
-\\mathcal{L}_{\\mathrm{DPO}}(\\theta)
+\boxed{
+\mathcal{L}_{\mathrm{DPO}}(\theta)
 =
--\\log\\sigma\\!\\left(
-\\beta\\left[
-\\log\\frac{\\pi_\\theta(y_w\\mid x)}{\\pi_{\\mathrm{ref}}(y_w\\mid x)}
+-\log\sigma\!\left(
+\beta\left[
+\log\frac{\pi_\theta(y_w\mid x)}{\pi_{\mathrm{ref}}(y_w\mid x)}
 -
-\\log\\frac{\\pi_\\theta(y_l\\mid x)}{\\pi_{\\mathrm{ref}}(y_l\\mid x)}
-\\right]
-\\right)
+\log\frac{\pi_\theta(y_l\mid x)}{\pi_{\mathrm{ref}}(y_l\mid x)}
+\right]
+\right)
 }
 $$
 
