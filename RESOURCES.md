@@ -1,6 +1,6 @@
 # Curated Resources for LLM Post-Training
 
-Use the [20-week roadmap](ROADMAP.md) to decide when to study each resource. Do not try to consume everything before implementing. Start with the resource for the current topic, derive or implement its central idea, and then use papers and documentation to resolve specific questions.
+Use the [12-week roadmap](ROADMAP.md) to decide when to study each resource. Do not try to consume everything before implementing. Start with the resource for the current topic, derive or implement its central idea, and then use papers and documentation to resolve specific questions.
 
 This list is limited to resources that support **post-training language models**. General RL resources may be used only to clarify mathematical background; they are not standalone course assignments.
 
