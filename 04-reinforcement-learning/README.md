@@ -79,3 +79,14 @@ Work through why subtracting such a baseline leaves the expected gradient unchan
 
 ## Completion gate
 You can derive the estimator, explain why token log probabilities appear, and demonstrate that the computed loss updates language-model parameters.
+
+## Part B — TRL component investigation (no forced REINFORCE trainer)
+
+TRL does not have an assumed dedicated, stable one-to-one REINFORCE trainer for this assignment. Your custom language-model REINFORCE loop is the required implementation; do not relabel a different algorithm as REINFORCE to make a framework assignment fit.
+
+1. Inspect the installed TRL documentation and identify reusable components relevant to model loading, generation, reward functions, PEFT, logging, or training utilities.
+2. Select at most one component that genuinely fits your implementation and document how it could be used without changing the REINFORCE objective.
+3. If you run a framework-assisted experiment, verify mathematically that the update remains the same REINFORCE estimator with your chosen baseline. Otherwise, produce a source/documentation comparison only.
+4. Compare the custom loop with the available abstractions and explain what remains your responsibility: rollout collection, response masks, sequence log probabilities, reward assignment, baseline, and policy update.
+
+**Deliverable:** TRL capability/version note and a short component-level comparison. A TRL training run is not required when no matching supported trainer exists.
