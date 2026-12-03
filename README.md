@@ -46,6 +46,33 @@ A CPU smoke test or synthetic-tensor loss test is not a substitute for a real mo
 | 10 | Rejection sampling and iterative SFT | Best-of-N selection, provenance-tracked synthetic dataset and another SFT iteration |
 | 11 | Distillation and research reproduction | Trained student, teacher/student comparison and a small reproducible paper experiment |
 
+## Required two-stage implementation approach
+
+For every method that has a suitable maintained TRL trainer, complete **both stages**. The framework stage is an additional implementation and comparison—not a replacement for learning the mechanics.
+
+- **Part A — From scratch (PyTorch):** implement the method's central data pipeline, objective/loss, masking and log-probability calculations, and training/update mechanics. Add unit tests, integrate with a small pretrained language model, run a genuine parameter-updating experiment, evaluate it, and perform at least one meaningful ablation.
+- **Part B — Industry framework (TRL):** run the corresponding method with Hugging Face TRL (and PEFT where appropriate). Keep the starting checkpoint, data split, evaluation prompts, and as many training settings as possible aligned with Part A. Record the framework configuration and package versions.
+- **Part C — Compare and explain:** compare implementation behaviour, metrics, stability, memory/runtime, and outputs. Explain what TRL abstracts away, which defaults matter, and any differences that prevent a perfectly controlled comparison.
+
+TRL is the course's **one primary post-training framework**. Do not add multiple competing trainer frameworks. Some methods do not have a stable, directly corresponding TRL trainer in the installed release: for those, Part A remains the required implementation, and Part B becomes a documented comparison using supported TRL components or a closely related supported workflow. Never claim a framework reproduction that the installed version cannot run.
+
+| Method/week | Part B framework route |
+|---|---|
+| Foundations (00) | Inspect the Transformers/TRL workflow and run a minimal trainer example; focus on understanding the data and training abstractions. |
+| SFT (01) | TRL `SFTTrainer`. |
+| LoRA (02) | TRL `SFTTrainer` with PEFT `LoraConfig`; compare against your own LoRA layer. |
+| Reward modelling (03) | TRL `RewardTrainer`. |
+| KL/DPO foundations (04) | Inspect TRL's DPO data flow and implementation after deriving and testing the objective yourself. |
+| DPO (05) | TRL `DPOTrainer`. |
+| REINFORCE (06) | No forced one-to-one trainer: retain your own policy-gradient loop; use supported TRL components only where useful and document the gap. |
+| PPO (07) | Check the pinned TRL release before attempting a comparison. PPO support/API has changed across releases; if no suitable maintained trainer is available, compare the custom implementation with documented/reference components rather than claiming a TRL PPO run. |
+| RLVR (08) | RLVR is a reward/task-design approach, not a unique trainer. Use your own task generator/verifier and policy update; where appropriate, pass the verifier reward function into the supported TRL GRPO workflow in Week 09. |
+| GRPO (09) | TRL `GRPOTrainer` with a custom verifiable reward function. |
+| Rejection sampling / iterative SFT (10) | Implement generation, scoring, selection, and provenance yourself; use `SFTTrainer` for the subsequent selected-data SFT run. |
+| Distillation (11) | Use a TRL distillation trainer only if the pinned release supports the intended teacher/student setup; otherwise compare a custom PyTorch/Transformers implementation with TRL SFT on hard teacher-generated targets. |
+
+**Comparison rule:** do not compare only training loss. Compare held-out task behaviour and representative outputs, and record differences in tokenisation/chat templates, loss masks, reductions, KL handling, sampling, batching, and defaults. Keep the same base checkpoint and data/evaluation splits wherever technically possible.
+
 ## Datasets, models, and tools
 
 The course uses small, inspectable subsets rather than attempting to train on enormous datasets.
