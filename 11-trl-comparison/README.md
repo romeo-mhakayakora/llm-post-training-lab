@@ -40,3 +40,16 @@ Manual-versus-TRL comparison report, pinned environment file, reproducible noteb
 
 ## Compute allocation
 Laptop for source inspection, version checks and tiny tests. Colab for model training. Keep comparison small and use identical evaluation prompts and data splits.
+
+## Required practical assignments — compare by method
+
+Use the custom implementations and runs produced in the relevant method modules. This module consolidates comparisons; it does not replace the week-specific TRL assignments.
+
+1. Run/verify the TRL SFT, PEFT-LoRA, RewardTrainer, DPOTrainer, and GRPOTrainer workflows from their respective modules.
+2. Preserve exact package versions, trainer configs, dataset splits, model revisions, and evaluation settings.
+3. For REINFORCE and PPO, report actual support in the pinned TRL release. Keep custom training as the reference where no suitable maintained trainer exists.
+4. Build a comparison matrix covering objective, data format, masking, trainable parameters, reference model/KL, loss reduction, metrics, runtime, peak memory, and behavioural results.
+5. Explain which abstractions improve productivity and which defaults/transformations could alter the experiment.
+6. Re-run one controlled-batch objective comparison and one held-out generation comparison.
+
+**Deliverable:** completed comparison matrix, reproducible configs, metrics, and technical report with honest non-equivalence notes.
