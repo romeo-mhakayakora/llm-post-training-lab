@@ -39,13 +39,62 @@ Plan roughly 8–12 focused hours per week as a starting point. Spend more time 
 | Hugging Face Transformers | Tokenizers and pretrained causal language models |
 | Hugging Face Datasets | Dataset loading, filtering, mapping, and splits |
 | PEFT | LoRA adapters and parameter-efficient training |
-| TRL | Reference implementations and trainer comparisons for SFT, reward modelling, DPO, PPO, and GRPO where supported |
+| TRL | The single post-training framework for Part B comparisons: SFT, reward modelling, DPO, and GRPO; verify release-specific support before attempting PPO or distillation |
 | Accelerate | Device placement and training support |
 | NumPy, pandas, matplotlib | Data inspection, metric analysis, and plots |
 | pytest | Unit tests for losses, masks, data processing, and verifiers |
 | Weights & Biases or TensorBoard | Optional experiment tracking; local CSV/JSON logs remain mandatory |
 
 Pin package versions in the environment file and record them in every experiment. TRL APIs change; check the installed version's documentation before copying examples.
+
+## Required two-stage workflow: PyTorch first, TRL second
+
+This is a mandatory course design principle, not an optional extension. For each method, learn the mechanics by building them before relying on a high-level trainer.
+
+### Part A — Build it yourself
+
+1. Derive the objective and identify every quantity used by the update.
+2. Implement the core data preparation, tokenisation/masking, log-probability or reward calculations, loss, and update logic in PyTorch.
+3. Write unit tests for shapes, masks, token alignment, gradients, numerical stability, and edge cases.
+4. Integrate the implementation with the selected pretrained causal language model.
+5. Run an actual small-scale training experiment that updates model parameters—not only a synthetic loss calculation or CPU smoke test.
+6. Evaluate the resulting checkpoint/adapter against the same starting checkpoint on held-out prompts/tasks.
+7. Run at least one meaningful ablation and document failures, resource use, and limitations.
+
+### Part B — Rebuild/run it with TRL
+
+After Part A works, run the closest corresponding workflow using Hugging Face TRL, the single framework used throughout this course. Use PEFT for adapter-based runs where appropriate. Inspect the trainer source/docs and configuration rather than treating the trainer as a black box. Record the exact installed TRL, Transformers, PEFT, and Accelerate versions.
+
+### Part C — Compare the two implementations
+
+Keep the base checkpoint, data splits, tokenizer/chat template, evaluation set, and generation settings aligned wherever possible. Compare:
+- held-out task metrics and representative generations;
+- training objective and loss reduction/masking conventions;
+- policy/reference log probabilities and KL handling where relevant;
+- trainable parameter count, memory, runtime, and stability;
+- defaults and abstractions supplied by TRL;
+- implementation differences that make the runs non-identical.
+
+Do not expect numerical identity if the implementations use different defaults or algorithms. Explain the differences rather than hiding them. A framework run is not a substitute for the from-scratch run, and a trainer that does not exist in the pinned release must not be fabricated or implied.
+
+### Trainer map and honest exceptions
+
+| Week/method | Part A — required custom work | Part B — TRL route |
+|---|---|---|
+| 00 Foundations | Tokenisation, causal label shift, response masks, masked loss, sequence log probabilities, tests | Inspect Transformers/TRL trainer data flow; run a minimal trainer workflow to understand the abstraction. |
+| 01 SFT | Data pipeline, collator, completion-only masking, SFT loss and training loop | `SFTTrainer` |
+| 02 LoRA | LoRA linear layer, adapter integration, gradient/parameter tests | `SFTTrainer` + PEFT `LoraConfig` |
+| 03 Reward modelling | Scalar reward head, pairwise ranking loss, reward-model training | `RewardTrainer` |
+| 04 KL/DPO foundations | KL, sequence log probabilities, log-ratios, Bradley–Terry and DPO derivation/tests | Inspect TRL DPO implementation/data flow; no separate trainer run is required this foundations week. |
+| 05 DPO | DPO objective, chosen/rejected log probabilities, custom training loop | `DPOTrainer` |
+| 06 REINFORCE | Rollouts, verifier rewards, sequence log probabilities, baseline and policy-gradient update | No forced one-to-one trainer. Keep the custom loop; use relevant supported TRL components only if useful and document the limitation. |
+| 07 PPO | Actor/critic or value head, ratios, clipping, GAE, KL, rollout storage and update | Verify the pinned release's actual PPO support/API. If no suitable maintained trainer exists, do not invent one; document the supported reference/components and keep custom PPO as the required implementation. |
+| 08 RLVR | Task generator, independent verifier, reward audit and policy update | RLVR is not a unique trainer. Use the verifier as a custom reward function in the supported GRPO workflow in Week 09, where appropriate. |
+| 09 GRPO | Group sampling, relative advantages, loss, masking and policy update | `GRPOTrainer` with custom verifier reward function |
+| 10 Rejection sampling / iterative SFT | Candidate generation, scoring, selection, provenance and dataset creation | Use `SFTTrainer` for the selected-data fine-tuning stage; sampling/selection remains custom. |
+| 11 Distillation | Teacher data, student objective, hard-target SFT and optional soft-target/logit loss | Use a TRL distillation trainer only if the pinned release supports the exact setup; otherwise compare custom distillation with `SFTTrainer` on hard teacher targets. |
+
+**Important distinctions:** RLVR describes the source/design of the reward signal; it is not a separate trainer. Rejection sampling is a data-generation/selection procedure followed by SFT. REINFORCE and PPO must remain honest about trainer support in the exact pinned TRL release. Do not add Axolotl, OpenRLHF, or verl as parallel course frameworks; TRL is the single framework comparison target.
 
 ## Model ladder
 
