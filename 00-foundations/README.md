@@ -44,3 +44,13 @@ Laptop: all foundations work, CPU smoke tests, tokenisation and data inspection.
 
 ## Completion standard
 Do not begin Week 1 until you can explain the forward pass, shifted labels, masked loss, backward pass and optimiser update in your own words.
+
+## Part B — TRL workflow assignment
+
+1. Install the course-pinned compatible versions of `trl`, `transformers`, `accelerate`, and `peft`; record their versions and the Python/PyTorch runtime.
+2. Read the current TRL quickstart and inspect the minimal trainer example. Identify the dataset, tokenizer/processing class, model, training arguments, trainer, and call that starts training.
+3. Trace one example through formatting/tokenisation, batching, forward pass, loss, backward pass, optimiser step, and checkpoint save.
+4. Run a tiny smoke experiment only to validate the framework setup. Do not count it as a method-week model-training result.
+5. Write a short comparison of what the trainer handles versus what you implemented manually in this foundations module.
+
+**Deliverable:** environment/version record, annotated trainer-flow diagram or notes, and a successful minimal smoke run.
