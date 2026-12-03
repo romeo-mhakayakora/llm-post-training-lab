@@ -1,15 +1,42 @@
-# Week 11 — TRL Comparison
+# Week 11 — Compare manual implementations with Hugging Face TRL
 
-Follow the Week 11 roadmap in [ROADMAP.md](../ROADMAP.md).
+## Resources
+- [Hugging Face TRL documentation](https://huggingface.co/docs/trl/index)
+- [TRL quickstart](https://huggingface.co/docs/trl/quickstart)
+- [TRL dataset formats](https://huggingface.co/docs/trl/dataset_formats)
+- [Hugging Face PEFT documentation](https://huggingface.co/docs/peft/index)
 
-## Practical checklist
-- [ ] Pin a TRL version and record it.
-- [ ] Run a minimal SFTTrainer experiment.
-- [ ] Compare RewardTrainer and the custom pairwise reward loss.
-- [ ] Compare DPOTrainer and the manual DPO loss.
-- [ ] Inspect current PPO support and APIs for the pinned version.
-- [ ] Run a minimal GRPOTrainer experiment if resources permit.
-- [ ] Compare data formatting, masks, reference policy, rollout, logging, and checkpoints.
-- [ ] Document abstractions and differences from the custom implementation.
+## Theory to understand
+- Read trainer documentation for the methods actually implemented in this programme.
+- Understand trainer inputs, dataset formats, collators, reference-model handling and objective definitions.
+- Understand gradient accumulation, checkpointing, optimiser settings, logging and evaluation.
+- Identify defaults that can change results: truncation, generation settings, loss reduction, masking, beta, clipping and reference policy.
+- Understand why a library trainer is an implementation convenience, not a substitute for understanding the algorithm.
 
-Do not copy examples from the latest docs into an older pinned environment without checking version compatibility.
+## Manual work
+1. Trace a batch through a trainer: formatting, tokenisation, masks, forward pass, loss, backward pass and optimiser update.
+2. Compare the trainer's objective definition with your own implementation.
+3. For a tiny controlled batch, calculate expected loss manually and identify what should match.
+4. Record installed TRL, Transformers, PEFT and PyTorch versions.
+
+## Implementation tasks
+1. Pin a compatible package set and record Python/CUDA/runtime details.
+2. Re-run a minimal SFT experiment using SFTTrainer.
+3. Compare reward-model training with RewardTrainer where supported by the pinned version.
+4. Re-run DPO using DPOTrainer with the same policy, reference model, dataset split and beta as the manual experiment.
+5. Re-run GRPO using GRPOTrainer where supported by the pinned version and task format.
+6. Use PPO trainer functionality only if supported by the pinned version; document version-specific changes rather than assuming APIs are stable.
+7. Inspect trainer configuration and relevant source code for masking, loss computation, generation and checkpoint behaviour.
+8. Compare saved outputs and evaluation metrics with manual implementations.
+
+## Experiments
+- Compare loss values on a controlled tiny batch where possible.
+- Compare training stability and results without assuming differences are bugs.
+- Identify differences in defaults, data formatting, reduction conventions and implementation details.
+- Measure setup complexity, runtime, memory and reproducibility.
+
+## Deliverable
+Manual-versus-TRL comparison report, pinned environment file, reproducible notebooks/configurations and a table describing objective differences, defaults, metrics and limitations.
+
+## Compute allocation
+Laptop for source inspection, version checks and tiny tests. Colab for model training. Keep comparison small and use identical evaluation prompts and data splits.
