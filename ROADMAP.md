@@ -1,604 +1,596 @@
-# 12-Week LLM Post-Training Roadmap
+# 20-Week LLM Post-Training Roadmap
 
-This is a mastery-based plan. A week is complete when the derivations, implementation, tests, controlled experiment, and report are done—not merely when the videos have been watched.
+This roadmap is exclusively about **updating and evaluating pretrained language models**. Reinforcement learning is taught through language-model policies: a prompt is the conditioning context, generated tokens form an action sequence, token log probabilities define the policy likelihood, and a response/task score supplies the learning signal.
 
-## Operating constraints and workflow
+There are no standalone CartPole, gridworld, or generic RL projects. There is no general agent-building module. Any verifier or task interface exists only to produce training/evaluation signals for a language model.
 
-- Target roughly 20–30 focused hours per week, adjusting when a method needs more time.
-- Laptop: reading, derivations, dataset inspection, CPU unit tests, tiny PyTorch implementations, preprocessing, and analysis.
-- Colab: GPU fine-tuning and model experiments. Inspect the runtime GPU and VRAM at the beginning of every session.
-- Start with short contexts, small microbatches, gradient accumulation, LoRA/QLoRA, and checkpointing where appropriate.
-- Save checkpoints, configs, seeds, logs, and evaluation outputs to persistent storage.
-- Never assume a model fits because its weights fit. Activations, gradients, optimiser states, and temporary buffers add memory.
-- Keep inference optimisation and quantization outside this curriculum; those are separate learning tracks.
+A week is complete when the learner can explain the method, derive its central objective, pass implementation tests, run a controlled experiment, and interpret the results. Plan for roughly 10–15 focused hours weekly; some RL weeks may need more.
 
-## Model and data progression
+## Operating constraints
 
-| Role | Model/data |
+- Laptop: reading, derivations, dataset inspection, preprocessing, CPU tests, tiny tensor-level implementations, and analysis.
+- Colab: GPU fine-tuning, generation-heavy data creation, reward-model experiments, and LLM policy optimisation.
+- Inspect actual GPU/VRAM before every training run. Do not assume a fixed Colab GPU.
+- Begin with 135M–500M models, short sequences, small microbatches, and modest data subsets.
+- Use gradient accumulation and LoRA/QLoRA where appropriate; checkpoint and test resume.
+- Record versions, seeds, exact model revisions, tokenizer and chat template.
+- Do not include inference optimisation or quantization as course modules.
+
+## Suggested model ladder
+
+| Role | Candidate |
 |---|---|
-| Debugging and algorithm mechanics | SmolLM2-135M |
-| Small SFT and teacher/student work | SmolLM2-360M |
-| Main base policy | Qwen2.5-0.5B Base |
-| Instruction policy for preference/RL experiments | Qwen2.5-0.5B-Instruct |
-| Selected scale-up checks | Qwen2.5-1.5B |
-| Optional stretch only | Qwen2.5-3B |
+| Loss/debugging | SmolLM2-135M |
+| Small SFT and distillation | SmolLM2-360M |
+| Main base checkpoint | Qwen2.5-0.5B Base |
+| Preference/RL policy | A compatible instruction-tuned checkpoint from the same family or a documented SFT checkpoint |
+| Selected scale-up | Qwen2.5-1.5B |
 
-Begin at 0.5B or below. Repeat selected experiments at 1.5B only after the smaller experiment is understood and stable. Do not make every week dependent on a large GPU run.
+Check current model cards, licences, tokenizer/chat-template compatibility, and architecture support. Use one starting policy for a controlled comparison. Do not compare results from different starting models and attribute the difference to the training algorithm.
 
-Suggested initial dataset caps (inspect the dataset and license before use):
-- Capybara SFT: about 1,000 train / 100 validation / 100 test examples.
-- UltraFeedback Binarized: about 1,500 preference pairs train / 150 validation / 150 test.
-- Anthropic HH-RLHF helpfulness subset: about 2,000 pairs train / 200 validation.
-- Synthetic arithmetic RLVR: about 500 prompts initially, with deterministic answer checking.
-- DeepMath-103K: sample 500–1,000 only after the synthetic verifier works.
-- Distillation: about 500 teacher-generated examples, manually or automatically quality-checked.
+## Dataset and evaluation policy
 
-These are experimental starting caps, not claims about the canonical dataset sizes. Record exact selected counts, filtering, source revisions, and licenses.
+Use small, documented teaching subsets—not benchmark-sized claims. Inspect dataset cards and licences before downloading. Keep prompt-level train/validation/test splits stable across methods, deduplicate before splitting where appropriate, and prevent near-duplicate leakage.
 
----
+Candidate data:
+- SFT: a carefully inspected instruction dataset such as Capybara or another small, licensed instruction corpus. Manually inspect examples; filter malformed, duplicated, low-quality, and overlong records.
+- Preferences: UltraFeedback Binarized or another documented preference-pair dataset. Inspect pair construction, annotator/judge provenance, chosen/rejected quality, and possible label noise.
+- Reward modelling: a subset of human preference data, with explicit caveats about domain, age, and annotation biases. Do not treat HH-RLHF as noise-free or universally representative.
+- RLVR: synthetic arithmetic/reasoning prompts with deterministic answer checking. Label difficulty tiers and validate generators/verifiers independently before training.
+- Evaluation: create a fixed, held-out prompt set for instruction adherence, correctness, formatting, and task-specific behaviour. Use small, clearly labelled subsets of established evaluations only after checking their licences and evaluation protocols. A small subset is a teaching instrument, not a leaderboard result.
 
-## Week 00 — Foundations and reproducible setup
+For arithmetic RLVR, calibrate difficulty before optimisation:
+1. Build easy, medium, and hard tiers with distinct skills.
+2. Run the base/instruction policy before training.
+3. Estimate pass rate and inspect errors per tier.
+4. Remove trivial items and items that are unsolvable/ambiguous under the verifier.
+5. Freeze a held-out set before reward tuning.
+6. Report exact counts and confidence intervals.
 
-**Goal:** establish the mental model and experiment discipline required for every later week.
+## Week 00 — Foundations of LLM post-training
+
+**Goal:** understand the language-model objects and computations that every post-training method manipulates.
 
 ### Study
-- Pretraining versus post-training; base versus instruction-tuned models.
-- Tokenizers, special tokens, chat templates, causal attention, logits, labels, and sequence loss.
-- Dataset records, splits, leakage, deduplication, licences, and data quality.
-- Training loop anatomy: forward pass, loss, backward pass, optimiser step, scheduler, checkpoint.
-- Evaluation versus training loss; baseline, validation, held-out test, and reproducibility.
+- Pretraining versus post-training; base, instruction, and preference-aligned checkpoints.
+- Tokenisation, special tokens, chat templates, causal attention, logits, labels, and shifted next-token targets.
+- Conditional sequence probability: the probability of a completion given a prompt.
+- Token log probabilities and sequence log probability; sum versus mean reduction.
+- Teacher forcing, padding/attention masks, response masks, and truncation.
+- Training loop: forward pass, loss, backward pass, optimiser, scheduler, checkpoint.
+- Difference between training loss, reward, preference accuracy, and task evaluation.
 
-### Derivations and worked exercises
-- Trace a short text through tokenization and next-token targets.
-- Write the shifted causal-LM target sequence for a tiny example.
-- Calculate a small cross-entropy loss by hand from supplied probabilities.
-- Explain why padding tokens must not contribute to the loss.
+### Derive and practise
+- Trace a prompt/completion through tokenisation and causal next-token labels.
+- Derive sequence log probability as the sum of token log probabilities conditioned on preceding tokens.
+- Calculate a small cross-entropy and sequence log probability by hand.
+- Explain why prompt tokens and padding tokens must be masked appropriately for response-only objectives.
+- Explain how changing the tokenizer or chat template can invalidate a controlled comparison.
 
 ### Build
-- Python environment and Jupyter kernel.
-- Dataset inspection script that prints schema, examples, lengths, and missing fields.
-- Tiny PyTorch next-token model or tensor exercise.
-- Experiment config and metadata logger.
-- Unit tests for token/label alignment and train/validation/test separation.
+- Python environment and notebook kernel.
+- Tokenisation/template inspection notebook.
+- Tiny tensor-level causal-LM loss and sequence-log-probability functions.
+- Unit tests for causal shifting, padding, response masks, and sequence reduction.
 
-### Resources
-- Stanford MS&E 319: https://web.stanford.edu/class/msande319/
-- Hugging Face Transformers: https://huggingface.co/docs/transformers/index
-- PyTorch tutorials: https://pytorch.org/tutorials/
-
-### Deliverables
-- Environment and version report.
-- Dataset card for the selected subset.
-- One-page explanation of the causal-LM training loop.
-- Passing tests for data splits and label masking.
-
-### Completion gate
-You can explain every tensor in a causal-LM batch and trace one training step without relying on a Trainer abstraction.
+### Deliverables and gate
+A concise post-training glossary, inspected tokenised examples, tested loss/log-probability functions, and an explanation of one model training step.
 
 ---
 
-## Week 01 — Supervised Fine-Tuning (SFT)
+## Week 01 — Data curation and evaluation foundations
 
-**Goal:** turn a base model into a model that follows a narrow instruction format.
+**Goal:** establish reliable training data and a baseline before changing model weights.
+
+### Study
+- Dataset schemas, provenance, licensing, deduplication, filtering, and contamination.
+- Prompt/completion construction and chat-template consistency.
+- Train/validation/test split design; group or prompt-level splitting.
+- Data quality: correctness, relevance, diversity, formatting, verbosity, and ambiguity.
+- Evaluation design: fixed prompts, rubrics, deterministic checks, human review, and judge-model limitations.
+- Basic statistical reasoning: sample size, paired observations, variance, confidence intervals, and why tiny score differences can be noise.
+
+### Build
+- Dataset inspector: schema, missing fields, duplicates, token lengths, and sample viewer.
+- Filtering pipeline with logged removal reasons.
+- Stable split generator with a saved seed and split manifest.
+- Baseline evaluation script that stores prompt, completion, model revision, generation settings, and score.
+- A simple bootstrap confidence interval for an accuracy/proportion metric.
+
+### Experiment
+Evaluate the untouched starting model on a small fixed set. Record task-level and rubric-level results. Inspect a sample of successes and failures before training.
+
+### Gate
+You can explain where every training/evaluation example came from, reproduce the splits, and distinguish a measured score from evidence of a reliable improvement.
+
+---
+
+## Week 02 — Supervised fine-tuning (SFT)
+
+**Goal:** adapt a base language model using supervised demonstrations.
 
 ### Study
 - Instruction tuning and supervised demonstrations.
-- Chat templates and role markers.
-- Teacher forcing and autoregressive next-token prediction.
-- Causal language-model cross-entropy.
-- Padding masks, attention masks, shifted labels, and loss masking.
-- Overfitting, learning curves, and small-data limitations.
+- Teacher forcing and causal next-token prediction.
+- Full-sequence versus completion-only loss.
+- Chat templates, role markers, truncation, padding, and label masking.
+- Optimisation basics: learning rate, warm-up, weight decay, batch size, gradient accumulation, and overfitting.
 
-### Derivations
-- Derive next-token prediction from a token sequence.
-- Show why logits at position t predict token t+1.
-- Calculate cross-entropy for a tiny vocabulary example.
-- Explain ignored labels and why prompt tokens may be masked in completion-only training.
+### Derive
+- Causal-LM cross-entropy from next-token likelihood.
+- Why logits at position t predict token t+1.
+- Completion-only loss and its masking equation.
+- Effective batch size from microbatch and gradient accumulation.
 
-### Build from scratch
-- Load and inspect a small instruction dataset.
-- Apply the model's chat template and tokenize examples.
-- Construct labels and masks; print several decoded batches.
-- Implement causal-LM loss and a minimal training loop.
-- Add validation loss, checkpoint saving, and resume support.
+### Build
+- Prepare and inspect a small instruction dataset.
+- Tokenise with the model's chat template.
+- Print decoded input/label batches to verify masks.
+- Implement a minimal PyTorch SFT loop with validation, checkpointing, and resume.
+- Add tests for label alignment, ignored prompt/padding tokens, and loss calculation.
 
-### Model experiment
-- Main: Qwen2.5-0.5B Base with a small Capybara subset.
-- Debug on SmolLM2-135M before GPU training.
-- Compare base and SFT outputs on a fixed held-out prompt set.
+### Experiment
+Fine-tune a small base model. Compare it with the untouched baseline on the frozen evaluation prompts. Inspect adherence, correctness, formatting, verbosity, and regressions.
 
-### Evaluation
-- Validation loss and token-level metrics.
-- Blind qualitative rubric: instruction adherence, correctness, completeness, format.
-- Inspect memorization, verbosity, truncation, and catastrophic regressions.
-
-### Deliverables
-- SFT checkpoint or adapter.
-- Reproducible config and logs.
-- Before/after evaluation set and report.
-
-### Resources
-- Stanford MS&E 319 lecture 11: https://web.stanford.edu/class/msande319/
-- DeepLearning.AI Post-training of LLMs: https://www.deeplearning.ai/courses/post-training-of-llms
-- InstructGPT: https://arxiv.org/abs/2203.02155
-
-### Completion gate
-You can explain and test the template → tokenization → labels → loss pipeline and reproduce the SFT run.
+### Gate
+Reproduce the run and explain every tensor involved in the SFT loss.
 
 ---
 
-## Week 02 — LoRA and Parameter-Efficient Fine-Tuning
+## Week 03 — SFT data strategies and reasoning traces
 
-**Goal:** understand and implement low-rank adaptation before using PEFT abstractions.
+**Goal:** understand that SFT quality depends on target construction and data quality, not only optimiser choice.
 
 ### Study
-- Frozen base weights and trainable adapters.
-- Low-rank factorisation, rank, scaling, target modules, and adapter initialisation.
-- Parameter counts and memory implications.
-- LoRA versus full fine-tuning; QLoRA conceptually.
-- Adapter save/load and merge semantics.
+- Demonstration selection and quality filtering.
+- Synthetic instruction generation and teacher-generated data quality checks.
+- Reasoning-trace supervision: what is supervised, what can be verified, and why plausible-looking traces may be wrong.
+- Format constraints and structured outputs.
+- Data mixture, duplication, length distribution, and capability imbalance.
+- Catastrophic forgetting and narrow-task overfitting.
 
-### Derivations
-For a weight matrix W with shape (out_features, in_features), use:
-- A with shape (r, in_features)
-- B with shape (out_features, r)
+### Build and experiment
+- Create two filtered variants of the same small SFT corpus.
+- Compare short-answer, explanation, and structured-format examples where appropriate.
+- Add a reasoning dataset only when answers and a sample of traces can be independently checked.
+- Compare data variants with identical model, split, training budget, and evaluation.
+- Analyse per-category performance and examples, not just aggregate loss.
+
+### Gate
+Explain which data changes caused observable behavioural changes and which conclusions remain uncertain.
+
+---
+
+## Week 04 — LoRA and parameter-efficient fine-tuning
+
+**Goal:** understand low-rank adaptation mathematically and implement it.
+
+### Study and derive
+For a frozen weight matrix W, define the update:
 - W' = W + (alpha/r) BA
+- A has shape (r, in_features)
+- B has shape (out_features, r)
+- Trainable parameters = r(in_features + out_features)
 
-Derive the trainable parameter count r(in_features + out_features), compare with the full matrix count, and calculate examples for several ranks. Explain the shapes through a forward pass.
+Derive parameter counts and compare with a full matrix update. Study rank, scaling, initialisation, target modules, adapter dropout, and adapter composition. Understand QLoRA conceptually as quantised frozen base weights with trainable adapters; quantization itself is not a separate course topic here.
 
-### Build from scratch
-- Implement a LoRALinear module in PyTorch.
-- Test output equivalence when the adapter contribution is zero.
-- Test gradient flow: base weights frozen, adapter weights trainable.
-- Compare ranks 2, 4, 8, and 16.
-- Compare manual implementation with Hugging Face PEFT.
+### Build
+- Implement LoRALinear in PyTorch.
+- Test output shape, zero-adapter equivalence, frozen base weights, trainable adapter gradients, and parameter counts.
+- Compare the manual layer with PEFT.
+- Fine-tune the Week 02 task using selected ranks.
 
-### Experiment
-- Use the Week 01 task and fixed evaluation set.
-- Compare full fine-tuning if affordable, LoRA ranks, and frozen baseline.
-- Record trainable parameter count, train time, peak memory if available, and task quality.
-
-### Resources
-- LoRA paper: https://arxiv.org/abs/2106.09685
-- PEFT docs: https://huggingface.co/docs/peft/index
-- Stanford MS&E 319: https://web.stanford.edu/class/msande319/
-
-### Deliverables
-Manual LoRA module, unit tests, PEFT comparison, parameter-count table, and report.
-
-### Completion gate
-You can derive the adapter dimensions and explain why a low-rank update can reduce trainable parameters.
+### Gate
+Explain the dimensions and gradient flow and compare trainable parameter count, memory, runtime, and evaluation quality.
 
 ---
 
-## Week 03 — Reward Modelling
+## Week 05 — Preference data and reward modelling
 
-**Goal:** learn a scalar reward model from pairwise human preferences.
+**Goal:** learn how preference comparisons can train a scalar reward model.
 
 ### Study
-- Preference pairs: chosen and rejected responses.
-- Reward-model architecture and scalar scoring.
-- Bradley–Terry preference model.
-- Pairwise ranking loss and reward margins.
-- Reward-model overfitting, length bias, position bias, and distribution shift.
+- Chosen/rejected completion pairs and preference collection.
+- Bradley–Terry model: P(chosen > rejected) = sigmoid(r_chosen - r_rejected).
+- Pairwise ranking loss.
+- Reward margins, pairwise accuracy, calibration limits, and reward-model generalisation.
+- Length, position, style, and annotator biases.
+- Reward-model score is not an objective measure of truth or quality.
 
-### Derivations
-- P(chosen > rejected) = sigmoid(r_chosen - r_rejected).
-- L = -log sigmoid(r_chosen - r_rejected).
-- Work through numerical reward differences and the effect on loss.
-- Explain why reward values are relative and not automatically calibrated probabilities.
+### Derive
+Derive the pairwise negative log-likelihood and calculate losses for several reward differences. Explain why adding a constant to all reward values does not change pairwise preferences.
 
-### Build from scratch
-- Inspect a small HH-RLHF helpfulness subset.
-- Build chosen/rejected token batches.
-- Add a scalar reward head.
-- Implement pairwise loss manually.
-- Unit-test sign, ordering, batch dimensions, and gradients.
-- Track pairwise accuracy and reward margins.
+### Build
+- Inspect and filter a small preference dataset.
+- Tokenise chosen/rejected pairs consistently.
+- Add a scalar reward head to a pretrained language-model encoder/backbone.
+- Implement pairwise loss manually and test sign, dimensions, and gradients.
+- Evaluate pairwise accuracy, reward margins, and subgroup behaviour.
 
-### Experiment
-- Start with 2,000 pairs or fewer.
-- Compare a simple baseline and trained reward model.
-- Inspect correctly and incorrectly ranked pairs, including length effects.
-
-### Resources
-- InstructGPT: https://arxiv.org/abs/2203.02155
-- Anthropic HH-RLHF: https://huggingface.co/datasets/Anthropic/hh-rlhf
-- Stanford MS&E 319: https://web.stanford.edu/class/msande319/
-
-### Deliverables
-Reward-model code, tests, checkpoint, ranking metrics, bias analysis, and report.
-
-### Completion gate
-You can derive the pairwise objective and explain what reward-model accuracy does—and does not—tell you.
+### Gate
+Explain the data assumptions and demonstrate that the reward model ranks held-out preference pairs better than chance without claiming universal quality judgement.
 
 ---
 
-## Week 04 — Reinforcement-Learning Foundations
+## Week 06 — KL-regularised RL for language models
 
-**Goal:** understand the RL concepts used in language-model post-training without prematurely training an LLM with RL.
+**Goal:** derive the objective that connects reward maximisation, a reference policy, and preference optimisation.
 
 ### Study
-- Markov decision processes: states, actions, transitions, rewards.
-- Policies, value functions, trajectories, episodic return, discount factor.
-- Monte Carlo returns and reward-to-go.
-- Policy gradients and REINFORCE.
+- Language model as a conditional stochastic policy pi(y|x).
+- Completion y as a token sequence; log pi(y|x) as the sum of response-token log probabilities.
+- Expected reward over prompts and sampled completions.
+- KL regularisation relative to a reference policy.
+- Constrained optimisation and the Lagrangian view.
+- Reward scale, KL coefficient/beta, and the quality-divergence trade-off.
+
+### Derive
+Work through the KL-regularised objective:
+E[r(x,y)] - beta KL(pi(.|x) || pi_ref(.|x)).
+Derive the corresponding optimal-policy relationship in the idealised setting and identify the assumptions. Connect the reward-plus-reference relationship to the DPO derivation in Week 09. Distinguish sequence-level KL from token-level approximations used in practical implementations.
+
+### Build
+- Calculate token and sequence log probabilities for toy completions.
+- Implement a sampled KL estimator on synthetic logits.
+- Plot how changing beta changes the reward/KL trade-off in a toy distribution.
+- Unit-test reference-policy identity and sign conventions.
+
+### Gate
+Explain why unconstrained reward maximisation can move the policy into undesirable regions and why a reference policy is used.
+
+---
+
+## Week 07 — REINFORCE and policy gradients for language models
+
+**Goal:** implement the score-function policy-gradient estimator using generated language-model completions.
+
+### Study
+- Expected reward objective over prompts and generated token sequences.
+- Likelihood-ratio/score-function identity.
+- Sequence-level reward and credit assignment to sampled response tokens.
 - Baselines and variance reduction.
-- Mapping token generation to sequential decisions.
+- On-policy samples and why policy changes alter the rollout distribution.
+- Difference between reward, return, value, and advantage in a language-generation setting.
 
-### Derivations
-- Calculate discounted returns for a short trajectory.
-- Derive the REINFORCE estimator at an intuitive and mathematical level.
-- Show how a baseline changes variance without changing the expected policy gradient under the usual state-dependent baseline condition.
-- Relate a generated token, prefix state, and next-token action.
+### Derive
+For sampled completion y, derive the estimator based on:
+R(x,y) * grad_theta log pi_theta(y|x).
+Expand sequence log probability into the sum over generated response tokens. Derive the effect of subtracting a baseline that does not depend on the sampled action.
 
 ### Build
-- Implement a tiny gridworld or use CartPole.
-- Implement a tabular policy and REINFORCE.
-- Add a baseline and compare learning curves.
-- Test return calculation and log-probability gradients.
+- Use a tiny causal LM or synthetic token policy to test the gradient estimator.
+- Generate multiple completions for a small set of prompts.
+- Implement a simple scalar/verifiable reward for a narrow text task.
+- Compute response-only log probabilities and a REINFORCE loss.
+- Compare no baseline with a batch/group baseline on identical prompts.
+- Test gradient flow and mask correctness before attempting model updates.
 
-### Resources
-- DeepLearning.AI Reinforcement Learning Specialization: https://www.deeplearning.ai/specializations/reinforcement-learning
-- Spinning Up: https://spinningup.openai.com/en/latest/
-- Sutton and Barto book: http://incompleteideas.net/book/the-book-2nd.html
-
-### Deliverables
-Working environment, REINFORCE implementation, plots, derivations, and report.
-
-### Completion gate
-You can explain the policy-gradient update and why sampled returns produce noisy gradients.
+### Gate
+Show that the update is applied to language-model parameters and explain how sampled completions provide the learning signal. No CartPole or generic environment is used.
 
 ---
 
-## Week 05 — Proximal Policy Optimisation (PPO)
+## Week 08 — PPO for LLM post-training
 
-**Goal:** understand the clipped policy update and its components in a small environment.
+**Goal:** understand PPO as used to update a language-model policy from generated completions.
 
 ### Study
-- Actor and critic.
-- Old and current policy.
-- Probability ratio and clipped surrogate objective.
-- Advantage estimates and GAE.
-- Value loss, entropy bonus, rollout batches, and multiple optimisation epochs.
-- Instability, clipping fraction, and reward scaling.
+- Old and current policy log probabilities for sampled response tokens.
+- Importance ratios at token positions.
+- Clipped surrogate objective and advantages.
+- Value/critic model and generalised advantage estimation where applicable.
+- Reference policy and KL control in RLHF-style training.
+- Entropy, value loss, policy loss, rollout batches, and multiple optimisation epochs.
+- Practical differences between textbook PPO and LLM PPO implementations.
 
-### Derivations
-- Derive the probability ratio from old and new action log probabilities.
-- Work through a numerical example where the ratio is clipped.
-- Calculate a short GAE example.
-- Explain why PPO reuses rollout data only for a limited number of epochs.
+### Derive and calculate
+- Token-level probability ratio from old/new log probabilities.
+- Clipped objective for positive and negative advantages.
+- A short GAE calculation.
+- How response masks affect policy and value losses.
+- Distinguish PPO clipping from gradient clipping.
+- Explain why the reference-policy KL penalty is conceptually different from the old-policy ratio.
 
 ### Build
-- Implement PPO for CartPole or the Week 04 environment.
-- Log policy loss, value loss, entropy, approximate KL, clip fraction, and episodic return.
-- Unit-test ratio, clipping, advantage normalisation, and terminal handling.
-- Compare with REINFORCE.
+- Implement a minimal PPO objective on synthetic token log probabilities.
+- Test clipping, masks, advantage signs, and KL calculations.
+- Trace a rollout batch from prompt sampling to response generation, scoring, old log-prob storage, and optimisation.
+- Inspect a maintained LLM post-training implementation and map its tensors to the equations.
+- Run a small Colab experiment only if the model/runtime budget allows; otherwise complete a tested loss-level implementation and analyse a documented trainer run.
 
-### Language-model connection
-Map the actor to the language policy and generated tokens to actions. Explain the role of reference/old policies and KL constraints in RLHF. Do not require a costly full LLM PPO run this week.
-
-### Resources
-- PPO paper: https://arxiv.org/abs/1707.06347
-- Spinning Up PPO: https://spinningup.openai.com/en/latest/algorithms/ppo.html
-- DeepLearning.AI RL: https://www.deeplearning.ai/specializations/reinforcement-learning
-
-### Deliverables
-Tested PPO implementation, learning curves, diagnostics, and a short note connecting PPO to language-model RL.
-
-### Completion gate
-You can explain every PPO loss term and diagnose a run using its metrics.
+### Gate
+Explain every term in the LLM PPO objective and identify which quantities are fixed during an optimisation epoch.
 
 ---
 
-## Week 06 — Direct Preference Optimisation (DPO)
+## Week 09 — Direct Preference Optimisation (DPO)
 
-**Goal:** train a policy directly from preference pairs and understand its relationship to KL-regularised RL.
+**Goal:** derive DPO from KL-regularised preference optimisation and implement it.
 
-### Study
-- Reference policy and trainable policy.
+### Study and derive
+- Policy and reference model.
 - Chosen/rejected sequence log probabilities.
-- Preference odds and the DPO objective.
-- Beta and the strength of preference optimisation.
-- Completion masking and length considerations.
-- DPO versus reward-model-plus-RL pipelines.
+- Optimal-policy relationship from Week 06.
+- Bradley–Terry preference model and substitution of the implicit reward.
+- DPO objective and beta sensitivity.
+- Response-only masking, sequence sum reduction, and length effects.
 
-### Derivations
-- Start from the KL-regularised reward-maximisation setup.
-- Explain the optimal-policy relationship used to derive DPO.
-- Derive the log-sigmoid preference objective.
-- Work a numerical example with policy/reference log-probability differences.
-- Explain beta's qualitative effect.
+Derive the DPO loss step by step. State assumptions and explain why DPO avoids separately training a reward model and running an online RL loop in its basic form.
 
 ### Build
-- Use the Week 01 SFT checkpoint as policy initialisation.
-- Calculate sequence log probabilities manually.
-- Implement the DPO loss in plain PyTorch.
-- Unit-test chosen/rejected ordering, masks, reference gradients, and beta.
-- Compare manual loss with TRL on a tiny batch.
+- Implement response-only sequence log probability with causal shifting.
+- Implement DPO loss in PyTorch.
+- Test synthetic examples where chosen/rejected likelihoods reverse.
+- Fine-tune from a documented SFT checkpoint with a fixed reference model.
+- Evaluate on held-out preference pairs and the fixed prompt suite.
 
-### Experiment
-- Use a small UltraFeedback Binarized subset.
-- Compare beta 0.05, 0.1, 0.2, and 0.5.
-- Keep a fixed preference and capability evaluation set.
-- Optional 1.5B scale-up only after the 0.5B run is stable.
-
-### Resources
-- DPO paper: https://arxiv.org/abs/2305.18290
-- Stanford MS&E 319: https://web.stanford.edu/class/msande319/
-- DPO course materials: https://dpo-course.github.io/
-
-### Deliverables
-Manual DPO loss, tests, adapter/checkpoint, beta comparison, and report.
-
-### Completion gate
-You can calculate the policy and reference sequence log probabilities and explain each term in the DPO objective.
+### Gate
+Derive and test DPO without relying on a trainer's opaque loss implementation.
 
 ---
 
-## Week 07 — GRPO, RLVR, and Training Through Agent Harnesses
+## Week 10 — DPO-family methods: IPO, KTO, and SimPO
 
-**Goal:** learn to update a language policy from its own sampled outputs and from interaction with an external task environment.
-
-This week contains two related but distinct settings:
-1. **Single-turn verifiable tasks:** generate several answers to a prompt and score them with a deterministic verifier.
-2. **Multi-step interactive tasks:** generate actions, let a harness execute them in an environment, collect observations, and score complete trajectories.
-
-The focus is how the model is trained through these systems. Agent architecture and general agent-building belong in the separate AI Agents course.
-
-### Study: GRPO and RLVR
-- Group sampling, group-relative advantages, reward normalisation.
-- Policy ratios and clipping.
-- Verifiable rewards versus learned/model-judged rewards.
-- Reward sparsity, identical-reward groups, and verifier reliability.
-- Compare GRPO with PPO and REINFORCE.
-- Read DeepSeekMath, DeepSeek-R1, and Dr. GRPO.
-
-### Study: harness-based training
-Understand the responsibilities and boundaries of:
-- Policy/model: selects the next action or token.
-- Harness: formats observations, exposes action interfaces, executes actions, and logs events.
-- Environment: owns task state and returns observations/results.
-- Reward/verifier: judges outcomes independently of the model's claims.
-- Trainer: turns rollouts and learning signals into parameter updates.
-- Evaluator: measures generalisation on held-out tasks.
-
-Learn episode reset/termination, tool errors, timeouts, invalid actions, partial trajectories, rollout freshness, on-policy versus offline data, and safe execution boundaries.
-
-### Derivations
-- Calculate group mean, standard deviation, and relative advantages for a small group.
-- Handle the all-equal-reward case explicitly.
-- Work a clipped policy-ratio example.
-- Explain how an episode-level outcome reward can be associated with generated actions.
-- Distinguish token-level policy actions from environment observations and tool outputs.
-
-### Build from scratch
-1. Implement a tiny deterministic text environment with a small state/action space and objectively checkable goals.
-2. Define a minimal harness contract: reset, present observation, accept action, execute, return result, terminate.
-3. Implement a trajectory schema recording episode ID, step, observation, action, tool result, reward, terminal flag, and metadata.
-4. Write a trajectory logger and inspect complete episodes.
-5. Implement a deterministic verifier independent of model text.
-6. Collect scripted/expert demonstrations and convert them to SFT examples.
-7. Train a small policy on demonstrations (behavioural cloning/SFT).
-8. Sample trajectories from the policy and score task outcomes.
-9. Implement a simple policy-gradient update, then compare with PPO or GRPO where feasible.
-
-### Model and task experiments
-- Single-turn RLVR: Qwen2.5-0.5B-Instruct with synthetic arithmetic prompts first.
-- Add a small DeepMath-103K sample only after the verifier and baseline are working.
-- Interactive setting: start with a tiny deterministic environment, not a full browser/computer-use benchmark.
-- Use SmolLM2-135M for pipeline debugging; use Qwen2.5-0.5B for the main model experiment.
-- 1.5B is an optional scale-up, not a requirement.
-
-### Evaluation
-- Exact-match/task success rate on held-out tasks.
-- Valid action/tool-call rate.
-- Invalid action and tool-error rates.
-- Number of steps and tokens to completion.
-- Recovery after a failed action.
-- Generalisation to held-out environment variations.
-- Reward hacking checks: cases where the score is high but the task was not actually completed.
-- Compare base/instruction policy, SFT on demonstrations, and RL-updated policy.
-
-### Resources
-- Stanford CS336: https://cs336.stanford.edu/
-- DeepSeekMath / GRPO: https://arxiv.org/abs/2402.03300
-- DeepSeek-R1: https://arxiv.org/abs/2501.12948
-- Dr. GRPO: https://arxiv.org/abs/2503.20783
-- Yale post-training schedule: https://nlp.cs.yale.edu/cpsc4880/schedule/
-
-### Deliverables
-- Minimal harness/environment interface.
-- Trajectory schema, logger, and sample episodes.
-- Deterministic verifier and reward function.
-- SFT-from-demonstrations experiment.
-- Interactive policy-optimisation experiment.
-- Held-out evaluation and reward-hacking analysis.
-
-### Completion gate
-You can trace the complete path from observation to action, environment feedback, trajectory, reward, and model update—and explain which component is responsible for each step.
-
----
-
-## Week 08 — Reward Design, Verifiers, and Evaluation
-
-**Goal:** understand how reward definitions shape behaviour and how to detect when an apparently improving model is exploiting the metric.
+**Goal:** understand how preference-optimisation methods change the objective or assumptions.
 
 ### Study
-- Outcome rewards, process rewards, rubric rewards, and learned reward models.
-- Deterministic verifiers and LLM-as-judge.
-- Reward composition, scaling, sparsity, and conflicting objectives.
-- Specification gaming and reward hacking.
-- Evaluation design, contamination, and judge reliability.
+- IPO motivation and its treatment of preference overfitting/regularisation.
+- KTO's use of desirable/undesirable feedback and prospect-theoretic framing.
+- SimPO's reference-free formulation and length-normalised sequence scoring.
+- What each method assumes about preference data and reference models.
+- Why reported improvements are sensitive to model, dataset, prompt, and evaluation setup.
 
 ### Build
-- Create correctness and format reward components for a narrow task.
-- Combine them and inspect trade-offs.
-- Construct examples that exploit naive reward functions.
-- Compare model-judged and deterministic outcomes.
-- Build an evaluation script that reports metrics and representative examples.
+- Implement simplified loss functions from the original papers or maintained reference implementations.
+- Unit-test dimensions, signs, and reduction conventions.
+- Run loss-level comparisons on identical toy batches.
+- If compute permits, compare one selected variant with DPO on the same small dataset and starting checkpoint.
 
-### Evaluation
-- Correlation between reward and true task success.
-- False positives and false negatives.
-- Sensitivity to reward weights.
-- Held-out tasks and adversarial cases.
-
-### Resources
-- DeepLearning.AI evaluation course: https://www.deeplearning.ai/courses/evaluating-ai-agents/
-- Yale CPSC 4880/5880: https://nlp.cs.yale.edu/cpsc4880/schedule/
-- Constitutional AI: https://arxiv.org/abs/2212.08073
-
-### Deliverables
-Reward specification, verifier tests, exploit set, metric report, and analysis.
-
-### Completion gate
-You can explain why optimising a proxy reward can reduce real task performance and demonstrate at least one exploit.
+### Gate
+Explain the mathematical difference among the methods and avoid treating them as interchangeable recipes.
 
 ---
 
-## Week 09 — Knowledge Distillation
+## Week 11 — Reward design and reward-model evaluation
 
-**Goal:** transfer useful behaviour from a teacher to a smaller student and measure what is retained or lost.
+**Goal:** establish whether the learning signal measures the behaviour the experiment intends to improve.
 
 ### Study
-- Teacher/student setup.
-- Hard-label and soft-label distillation.
-- Temperature-scaled distributions and KL divergence.
-- Token-level versus sequence-level distillation.
-- On-policy versus off-policy generation.
-- Tokenizer compatibility and limitations.
-
-### Derivation
-For teacher distribution p_T and student distribution p_S:
-L_KD = T² D_KL(p_T^T || p_S^T).
-Explain temperature scaling, the T² factor, and the direction of KL. Work a small probability example.
+- Verifiable rewards, learned reward models, rubric-based rewards, and LLM-as-a-judge.
+- Reward hacking and specification gaming.
+- Reward composition, scaling, and conflicting objectives.
+- Judge reliability, position bias, verbosity bias, and prompt sensitivity.
+- Independent correctness labels and human spot checks.
+- Reward over-optimisation and distribution shift.
 
 ### Build
-- Teacher: SmolLM2-360M; student: SmolLM2-135M.
-- Generate or select about 500 checked teacher demonstrations.
-- Implement sequence-level distillation using hard targets.
-- If teacher/student tokenizers are compatible, add a soft-logit experiment; otherwise explain why direct token-level KL is invalid.
-- Compare student before and after distillation.
+- Write a reward specification before implementing the reward.
+- Create adversarial and edge-case examples.
+- Compare reward scores against independent correctness or preference labels.
+- Measure false positives and false negatives.
+- Evaluate on held-out prompts and paraphrases.
+- Record reward distributions before and after optimisation.
 
-### Evaluation
-- Task success/quality on held-out prompts.
-- Teacher/student gap.
-- Output length, format, and failure categories.
-- Cost and runtime are recorded, not optimised as a separate quantization project.
-
-### Resources
-- GKD: https://arxiv.org/abs/2306.13649
-- MiniLLM: https://arxiv.org/abs/2306.08543
-- Stanford MS&E 319: https://web.stanford.edu/class/msande319/
-
-### Deliverables
-Teacher data, student checkpoint/adapter, distillation implementation, evaluation, and report.
-
-### Completion gate
-You can explain the difference between hard-target SFT and soft-target distillation, including tokenizer constraints.
+### Gate
+Demonstrate at least one way the reward can be gamed and explain how the evaluation detects it.
 
 ---
 
-## Week 10 — Research Reproduction
+## Week 12 — Reinforcement learning with verifiable rewards (RLVR)
 
-**Goal:** reproduce one paper's central idea at a clearly declared scale and scope.
+**Goal:** use objective answer checking to train or analyse a language model.
 
-### Choose one
-- DeepSeek-R1 / GRPO: https://arxiv.org/abs/2501.12948
-- Dr. GRPO: https://arxiv.org/abs/2503.20783
-- GKD: https://arxiv.org/abs/2306.13649
-- MiniLLM: https://arxiv.org/abs/2306.08543
-- GSPO: https://arxiv.org/abs/2507.18071
+### Study
+- Verifiable outcome rewards and their limits.
+- Exact-match, normalised numeric, symbolic, and structured validators.
+- Answer extraction versus reasoning-trace verification.
+- Sparse outcome rewards and reward sparsity.
+- Prompt difficulty, pass@k intuition, and base-policy capability.
+- Why a correct final answer does not prove every intermediate reasoning step is valid.
 
-### Workflow
-1. Read the paper and identify the exact claim being tested.
-2. Extract the algorithm and derive its central equations.
-3. Identify the smallest faithful experiment.
-4. Implement the central component and test it independently.
-5. Define baseline, dataset, metrics, and expected outcome before running.
-6. Run a controlled experiment and record deviations from the paper.
-7. Analyse failures and limitations.
+### Build
+- Generate a small synthetic arithmetic dataset with answer keys and difficulty labels.
+- Unit-test the verifier against correct, incorrect, malformed, equivalent-format, and adversarial answers.
+- Evaluate the base model before training.
+- Freeze train/validation/test prompt splits.
+- Generate multiple completions per prompt and calculate outcome rewards.
+- Run a small policy-gradient/RLVR experiment only after verifier tests pass.
 
-### Deliverables
-Paper summary, equation notes, implementation, experiment config, result table, and reproduction report.
-
-### Completion gate
-You can distinguish what you reproduced from what you simplified, omitted, or could not validate.
+### Gate
+Show that the verifier is correct on a manually inspected test suite and report task accuracy separately from format validity.
 
 ---
 
-## Week 11 — Compare Custom Implementations with Hugging Face TRL
+## Week 13 — Group Relative Policy Optimisation (GRPO)
 
-**Goal:** connect transparent implementations to maintained training infrastructure.
+**Goal:** understand and implement group-relative policy optimisation for LLM completions.
 
-### Study and implement
-- SFTTrainer
-- RewardTrainer
-- DPOTrainer
-- PPO components where supported by the pinned version
-- GRPOTrainer
+### Study
+- Multiple sampled completions per prompt.
+- Group reward mean and standard deviation.
+- Relative advantage construction.
+- Policy ratios, clipping, reference-policy regularisation, and response masks.
+- PPO versus GRPO and the role of a learned critic.
+- Degenerate groups with identical rewards and numerical handling.
+- Length bias and normalisation choices.
 
-TRL APIs evolve. Pin a version, record it, and consult documentation for that exact version.
+### Derive and build
+- Calculate group-relative advantages by hand.
+- Implement the advantage calculation and test zero-variance groups.
+- Implement a simplified GRPO loss using synthetic token log probabilities.
+- Verify response masks and sequence/token reductions.
+- Compare group sizes and reward distributions on the fixed arithmetic tasks.
+- Inspect the current TRL implementation and compare each component with the paper.
 
-### Compare
-- Data formatting and chat templates.
-- Loss computation and masking.
-- Reference-policy handling.
-- Generation/rollout collection.
-- Gradient accumulation and checkpointing.
-- Logging, evaluation, and saved artifacts.
-- What the trainer abstracts away.
+### Research questions
+- How does group size affect reward variance and compute?
+- What happens when the policy solves nearly every prompt or almost none?
+- How can response length or reward normalisation bias the update?
+- What problems do Dr. GRPO and GSPO attempt to address? Read their objective definitions and identify which bias/instability each targets; do not treat these variants as mandatory production recipes.
 
-### Deliverables
-A comparison table linking each custom implementation to the relevant TRL API, plus one reproducible run and a versioned environment file.
-
-### Resources
-- TRL docs: https://huggingface.co/docs/trl/index
-- Accelerate docs: https://huggingface.co/docs/accelerate/index
-
-### Completion gate
-You can explain the trainer's data and optimisation path rather than treating the API as a black box.
+### Gate
+Produce a tested GRPO loss and explain the complete path from prompt to sampled completions, rewards, advantages, and model update.
 
 ---
 
-## Week 12 — Final Engineering Project
+## Week 14 — Rollout generation and post-training systems
 
-**Goal:** assemble a small, reproducible post-training laboratory.
+**Goal:** understand the data-generation and bookkeeping problems that arise when training language models from sampled completions.
 
-### Required components
-- Dataset preparation and split validation.
-- SFT training.
-- Manual LoRA implementation and adapter training.
-- Reward-model training.
-- REINFORCE and PPO reference implementations.
-- DPO loss and experiment.
-- GRPO/RLVR experiment.
-- Interactive harness/environment rollout pipeline.
-- Reward/verifier evaluation and reward-hacking tests.
-- Knowledge-distillation experiment.
-- One research reproduction.
-- TRL comparison.
-- Configs, tests, logs, checkpoints/adapters, and reports.
+### Study
+- Rollout sampling, temperature, top-p, stopping, and truncation.
+- Prompt batching and generation throughput.
+- Policy versioning and rollout freshness.
+- On-policy versus off-policy samples and policy staleness.
+- Old-policy log-probabilities and importance ratios.
+- Sequence-level versus token-level objectives and reduction choices.
+- Padding, packed sequences, response masks, and variable-length completions.
+- Why high-throughput generation systems are used in larger post-training runs.
 
-### Engineering requirements
-- Clear separation of data, model, objective, trainer, evaluator, and environment.
-- Reproducible configs and random seeds.
-- Small smoke tests before GPU runs.
-- Checkpoint/resume support.
-- No test-set tuning.
-- Resource usage documented.
-- Limitations and failed experiments preserved.
+### Build
+- Define a rollout record schema: prompt, completion tokens, model revision, generation config, old log probabilities where required, reward, termination reason, and timestamp/step.
+- Validate round-trip storage and exact model/config provenance.
+- Simulate stale versus fresh rollout batches with synthetic log probabilities.
+- Compare sum/mean sequence scoring and token-level loss on completions of different lengths.
+- Read about high-throughput generation systems such as vLLM as training infrastructure; running a production rollout cluster is not required.
 
-### Final report
-1. Problem and scope.
-2. Methods and equations.
-3. Dataset and model details.
-4. Experimental design and baselines.
-5. Results with uncertainty/limitations.
-6. Failure analysis and reward-hacking checks.
-7. Reproduction instructions.
-8. What did not work and what should be tried next.
+### Gate
+Explain how incorrect rollout bookkeeping can invalidate a policy update even if the loss code is mathematically correct.
 
-### Final completion gate
-A new reader can reproduce the core experiments, run the tests, understand the training objectives, and inspect evidence for every major claim.
+---
+
+## Week 15 — Rejection sampling and iterative SFT
+
+**Goal:** improve a model by sampling candidate completions, selecting high-quality outputs, and training on them.
+
+### Study
+- Best-of-N sampling and selection.
+- Rejection sampling with verifiers or preference/reward models.
+- Selection bias and distribution changes.
+- Iterated SFT and self-training.
+- Why repeated filtering can narrow diversity or amplify reward-model errors.
+- Difference between supervised selection and online policy optimisation.
+
+### Build
+- Generate several candidate completions per prompt.
+- Rank/filter using a deterministic verifier or carefully audited rubric.
+- Inspect selected and rejected examples.
+- Create a new SFT dataset with provenance.
+- Fine-tune and compare with the previous checkpoint on held-out prompts.
+- Track diversity and failure modes, not only selected-sample quality.
+
+### Gate
+Show whether selected data improves held-out behaviour and discuss selection bias.
+
+---
+
+## Week 16 — Knowledge distillation
+
+**Goal:** transfer useful behaviour from a stronger teacher to a smaller student.
+
+### Study
+- Teacher-generated demonstrations and response filtering.
+- Hard-target SFT versus soft-target distillation.
+- Logit matching and temperature.
+- Teacher/student capacity gap.
+- Data coverage, teacher errors, and imitation limits.
+
+### Build
+- Generate a small teacher dataset and quality-check it.
+- Train a small student on teacher completions.
+- If compatible logits are available, compare hard-target and soft-target losses on a tiny example.
+- Evaluate teacher and student on the same held-out set.
+- Record where the student imitates errors or loses capabilities.
+
+### Gate
+Explain what knowledge is transferred by each distillation objective and what the experiment cannot establish.
+
+---
+
+## Week 17 — Evaluation and statistical analysis
+
+**Goal:** make defensible claims about post-training changes.
+
+### Study
+- Paired evaluation and why prompts should be shared across checkpoints.
+- Bootstrap confidence intervals for paired score differences.
+- Multiple random seeds and run-to-run variance.
+- McNemar-style paired binary comparisons where appropriate.
+- Multiple comparisons and selective reporting.
+- Human evaluation protocol, blinding, rubric consistency, and judge-model caveats.
+- Benchmark contamination and benchmark overfitting.
+
+### Build
+- Create a paired evaluation table.
+- Bootstrap confidence intervals for score differences.
+- Compare at least two seeds for one affordable experiment.
+- Perform error categorisation and representative example analysis.
+- Write a results section that separates observed results, uncertainty, and interpretation.
+
+### Gate
+Do not call a small noisy score change an improvement without discussing uncertainty and evaluation limitations.
+
+---
+
+## Week 18 — Research reproduction
+
+**Goal:** reproduce one central result or algorithmic claim from a post-training paper at a scale that is honest about compute.
+
+### Process
+1. Select a paper with an objective that can be tested on a small model.
+2. Extract the exact claim, assumptions, model, data, and evaluation.
+3. Identify which details are missing or impossible to reproduce.
+4. Implement the central objective independently.
+5. Run a small controlled experiment with baselines.
+6. Compare the direction and limitations of the result with the paper.
+7. Preserve failed runs and deviations.
+
+### Gate
+Produce a reproduction report that distinguishes exact replication, partial reproduction, and conceptual reimplementation.
+
+---
+
+## Week 19 — Final project
+
+**Goal:** complete an end-to-end, reproducible LLM post-training investigation.
+
+Choose one focused question, for example:
+- Does higher-quality SFT data outperform a larger quantity of weaker demonstrations?
+- How do DPO beta and response-length reduction affect preference optimisation?
+- Does GRPO improve a calibrated arithmetic task beyond rejection sampling?
+- Does iterative SFT improve a narrow task or amplify errors?
+- What is the capability/quality trade-off when distilling a teacher into a smaller student?
+
+### Required artefacts
+- Research question and hypothesis.
+- Data card, licences, filtering, and split manifest.
+- Baseline checkpoint and evaluation results.
+- Reproducible training code/configuration.
+- Unit tests for the central objective and data masks.
+- Checkpoints or adapters and training logs.
+- Paired evaluation, uncertainty estimates, and failure analysis.
+- Technical report with limitations and reproduction instructions.
+
+### Final gate
+Another person should be able to understand the method, inspect the code, reproduce the small-scale experiment, and see exactly what the evidence supports.
+
+---
+
+## Completion checklist
+
+- [ ] Explain causal-LM training and token/sequence log probabilities.
+- [ ] Curate a dataset and produce stable, leakage-aware splits.
+- [ ] Implement SFT and completion-only masking.
+- [ ] Implement LoRA and verify parameter/gradient behaviour.
+- [ ] Train and evaluate a pairwise reward model.
+- [ ] Derive KL-regularised policy optimisation.
+- [ ] Implement LLM-specific REINFORCE and PPO loss components.
+- [ ] Derive and implement DPO.
+- [ ] Compare selected DPO-family objectives.
+- [ ] Validate rewards and construct reward-hacking tests.
+- [ ] Implement a verifier-based RLVR pipeline.
+- [ ] Implement and test GRPO loss/advantages.
+- [ ] Analyse rollout freshness, masks, and sequence/token reductions.
+- [ ] Run rejection sampling/iterative SFT and distillation experiments.
+- [ ] Report paired results and uncertainty.
+- [ ] Complete a documented research reproduction and final project.
