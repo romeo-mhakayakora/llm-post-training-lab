@@ -83,6 +83,14 @@ Check the exact model card, revision, licence, architecture, and tokenizer/chat-
 
 TRL is useful for comparing custom implementations with maintained trainer APIs. Pin versions: trainer APIs, config names, and supported algorithms change. Record installed versions in every report.
 
+## How TRL is used in this course
+
+TRL is the **single primary post-training framework** for the framework-comparison stage. It is not used to skip the from-scratch PyTorch implementation. For each applicable method, first implement and test the core mechanics, then use the corresponding TRL workflow, and finally compare held-out behaviour, configurations, defaults, resource use, and abstractions.
+
+Typical routes are `SFTTrainer` for SFT, `SFTTrainer` with PEFT for LoRA, `RewardTrainer` for reward modelling, `DPOTrainer` for DPO, and `GRPOTrainer` for GRPO with a custom reward function. RLVR is a verifier/reward design, not its own trainer; rejection sampling is custom generation/selection followed by SFT. REINFORCE has no assumed one-to-one trainer route, and PPO/distillation support must be checked against the exact pinned TRL release before planning a framework run. Where no suitable trainer exists, keep the custom implementation and document the closest supported comparison honestly.
+
+Do not add multiple competing post-training frameworks to this curriculum. Pin compatible versions of TRL, Transformers, PEFT, and Accelerate; record them in each experiment because APIs and supported trainers evolve.
+
 ## Evaluation and statistical practice
 
 - [IFEval](https://arxiv.org/abs/2311.07911) — instruction-following evaluation with verifiable constraints.
