@@ -209,3 +209,13 @@ Laptop: derivations, dataset inspection, synthetic logits, loss tests, and analy
 ## Completion gate
 
 You can derive DPO from the KL-regularised objective, implement its sequence-level loss without relying on a trainer abstraction, and explain the distinct assumptions of IPO, KTO, and SimPO.
+
+## Part B — TRL assignment: `DPOTrainer`
+
+1. Complete the custom DPO objective, response-only log-probability calculation, tests, and real training run first.
+2. Prepare the same prompt/chosen/rejected examples in the installed TRL DPO dataset format. Check whether the trainer expects conversational or standard prompt-completion fields.
+3. Configure `DPOTrainer` with an explicit beta, reference-policy strategy, maximum prompt/completion lengths, loss type, and other relevant settings. Record defaults rather than silently relying on them.
+4. Run a small DPO job from the same policy/reference starting point where feasible.
+5. Compare custom and TRL loss values on a controlled batch after aligning tokenisation, masks, reduction, and reference log probabilities. Then compare held-out preference/task metrics and generated outputs.
+
+**Deliverable:** DPOTrainer config/run, controlled-batch loss comparison, trained adapter/checkpoint, and paired evaluation report.
