@@ -58,3 +58,15 @@ Laptop for deterministic reward functions, test cases, and analysis. Optional ju
 
 ## Completion gate
 Demonstrate a reward failure, detect it with independent evaluation, and explain why increasing the reward score alone is not proof of better model behaviour.
+
+## Framework assignment — reward interface audit (not a separate trainer week)
+
+This module tests whether a reward/verifier measures the intended behaviour. Do not add an unrelated trainer run here.
+
+1. Define a stable reward-function interface that accepts a prompt and completion and returns a documented score plus diagnostic metadata.
+2. Test correct, incorrect, malformed, adversarial, overly verbose, and boundary-case outputs.
+3. Inspect how the installed TRL `GRPOTrainer` accepts custom reward functions and map your interface to it without changing reward semantics.
+4. Document reward scale, return type, missing-value handling, batch inputs, and combination rules if multiple rewards are used.
+5. Save an integration test or adapter function for the GRPO module.
+
+**Deliverable:** tested reward-function adapter and TRL integration note. The actual TRL GRPO training comparison belongs in the GRPO week.
