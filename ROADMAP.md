@@ -191,17 +191,80 @@ A tested pairwise loss, reward-model checkpoint or loss-level implementation, an
 - Bradley–Terry preference model.
 
 ### Derive
-Start from:
+Start from the KL-regularised objective for a prompt $x$:
 
-E[r(x,y)] - beta KL(pi(.|x) || pi_ref(.|x))
+$
+\\mathbb{E}_{y\\sim\\pi(\\cdot\\mid x)}[r(x,y)]
+-
+\\beta D_{\\mathrm{KL}}\\!\\left(
+\\pi(\\cdot\\mid x)\\,\\|\\,\\pi_{\\mathrm{ref}}(\\cdot\\mid x)
+\\right)
+$
 
-Derive the idealised optimal-policy relationship:
+Under the usual idealised assumptions, the optimal policy is:
 
-pi*(y|x) = (1/Z(x)) pi_ref(y|x) exp(r(x,y)/beta)
+$
+\\boxed{
+\\pi^*(y\\mid x)
+=
+\\frac{1}{Z(x)}\\pi_{\\mathrm{ref}}(y\\mid x)
+\\exp\\!\\left(\\frac{r(x,y)}{\\beta}\\right)
+}
+$
 
-Rearrange to express the implicit reward using the policy/reference log ratio. Substitute that expression into the Bradley–Terry preference probability. Show why the prompt-only normalising term cancels between chosen and rejected completions, yielding the DPO objective.
+Rearrange to obtain the implicit reward:
 
-State assumptions and limitations; do not memorise the final loss without understanding the cancellation.
+$
+\\boxed{
+r(x,y)
+=
+\\beta\\log\\frac{\\pi^*(y\\mid x)}{\\pi_{\\mathrm{ref}}(y\\mid x)}
++
+\\beta\\log Z(x)
+}
+$
+
+Apply the Bradley–Terry preference model:
+
+$
+P(y_w\\succ y_l\\mid x)
+=
+\\sigma\\!\\left(r(x,y_w)-r(x,y_l)\\right)
+$
+
+Because $Z(x)$ depends only on the prompt, its contribution cancels between the chosen completion $y_w$ and rejected completion $y_l$. The resulting preference probability is:
+
+$
+\\boxed{
+P(y_w\\succ y_l\\mid x)
+=
+\\sigma\\!\\left(
+\\beta\\left[
+\\log\\frac{\\pi^*(y_w\\mid x)}{\\pi_{\\mathrm{ref}}(y_w\\mid x)}
+-
+\\log\\frac{\\pi^*(y_l\\mid x)}{\\pi_{\\mathrm{ref}}(y_l\\mid x)}
+\\right]
+\\right)
+}
+$
+
+In the trainable objective, use the current policy $\\pi_\\theta$:
+
+$
+\\boxed{
+\\mathcal{L}_{\\mathrm{DPO}}(\\theta)
+=
+-\\log\\sigma\\!\\left(
+\\beta\\left[
+\\log\\frac{\\pi_\\theta(y_w\\mid x)}{\\pi_{\\mathrm{ref}}(y_w\\mid x)}
+-
+\\log\\frac{\\pi_\\theta(y_l\\mid x)}{\\pi_{\\mathrm{ref}}(y_l\\mid x)}
+\\right]
+\\right)
+}
+$
+
+State the idealised assumptions and limitations; do not memorise the final loss without understanding why the prompt-dependent normalising term cancels.
 
 ### Build
 - Calculate token and sequence log probabilities for toy completions.
