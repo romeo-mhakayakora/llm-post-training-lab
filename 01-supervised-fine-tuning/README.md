@@ -43,3 +43,15 @@ Reproducible SFT notebook, data-preparation script, explicit loss implementation
 
 ## Compute allocation
 Laptop: dataset inspection, splits, tokenisation, loss unit tests and tiny overfit test. Colab: GPU-backed 0.5B training, subject to actual VRAM. Use short sequences, small micro-batches, gradient accumulation and resumable checkpoints.
+
+## Part B — TRL assignment: repeat SFT with `SFTTrainer`
+
+Complete this only after your custom PyTorch SFT loop passes its tests and produces a real trained checkpoint/adapter.
+
+1. Reuse the same starting model, tokenizer/chat template, cleaned dataset, and train/validation split as Part A.
+2. Configure TRL `SFTTrainer` for the same completion-only or assistant-only training objective. Explicitly inspect how the installed release formats examples and applies the loss mask; do not assume defaults match your implementation.
+3. Run a small genuine SFT job that updates model parameters and save its configuration and checkpoint.
+4. Evaluate the custom and TRL checkpoints on the identical held-out prompt set with identical generation settings.
+5. Compare training loss, validation behaviour, output quality, trainable parameters, runtime, and memory. Explain any mismatch in masking, packing, truncation, loss reduction, or chat-template handling.
+
+**Deliverable:** TRL SFT script/config, checkpoint, version record, paired evaluation, and a custom-versus-TRL comparison table.
