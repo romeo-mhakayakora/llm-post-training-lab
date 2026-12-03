@@ -14,35 +14,138 @@ This module covers direct optimisation from preference comparisons and selected 
 
 ## Part A — Derive DPO
 
-### Starting point: KL-regularised reward maximisation
+### 1. Start with KL-regularised reward maximisation
 
-For a prompt x, consider the idealised objective:
+For a prompt $x$, consider the idealised objective:
 
-E_{y~pi(.|x)}[r(x,y)] - beta * KL(pi(.|x) || pi_ref(.|x))
+$$
+\\mathbb{E}_{y\\sim\\pi(\\cdot\\mid x)}[r(x,y)]
+-
+\\beta\\,D_{\\mathrm{KL}}\\!\\left(
+\\pi(\\cdot\\mid x)\\,\\|\\,\\pi_{\\mathrm{ref}}(\\cdot\\mid x)
+\\right)
+$$
 
-Under the usual idealised assumptions, the optimal policy has the form:
+Here, $\\pi$ is the policy being optimised, $\\pi_{\\mathrm{ref}}$ is the fixed reference policy, $r(x,y)$ is the reward, and $\\beta>0$ controls the KL penalty.
 
-pi*(y|x) = (1/Z(x)) * pi_ref(y|x) * exp(r(x,y)/beta)
+### 2. Write the idealised optimal policy
 
-Rearrange the expression to write the implicit reward, up to a prompt-dependent normalising term:
+Under the usual idealised assumptions:
 
-r(x,y) = beta * log(pi*(y|x)/pi_ref(y|x)) + beta * log Z(x)
+$$
+\\boxed{
+\\pi^*(y\\mid x)
+=
+\\frac{1}{Z(x)}\\,
+\\pi_{\\mathrm{ref}}(y\\mid x)
+\\exp\\!\\left(\\frac{r(x,y)}{\\beta}\\right)
+}
+$$
 
-Now apply a Bradley–Terry preference model:
+The normalising term $Z(x)$ depends on the prompt, not on the completion.
 
-P(y_w > y_l | x) = sigmoid(r(x,y_w) - r(x,y_l))
+### 3. Rearrange to obtain the implicit reward
 
-The prompt-only normalising term cancels between chosen and rejected completions. Substituting the implicit rewards yields the DPO probability:
+Taking the natural logarithm and rearranging gives:
 
-P(y_w > y_l | x)
-= sigmoid(beta * [log(pi(y_w|x)/pi_ref(y_w|x))
-                 - log(pi(y_l|x)/pi_ref(y_l|x))])
+$$
+\\boxed{
+r(x,y)
+=
+\\beta\\log
+\\frac{\\pi^*(y\\mid x)}{\\pi_{\\mathrm{ref}}(y\\mid x)}
++
+\\beta\\log Z(x)
+}
+$$
 
-The negative log-likelihood over preference pairs is the DPO loss:
+### 4. Apply the Bradley–Terry preference model
 
-L_DPO = -log sigmoid(beta * [log-ratio_w - log-ratio_l])
+Let $y_w$ be the chosen completion and $y_l$ the rejected completion. The Bradley–Terry model gives:
 
-Be explicit about the assumptions: the derivation uses an idealised KL-regularised optimum and a preference model of the Bradley–Terry form. DPO does not mean that all preference data are unbiased or that the learned policy is guaranteed to be safe or universally better.
+$$
+P(y_w\\succ y_l\\mid x)
+=
+\\sigma\\!\\left(r(x,y_w)-r(x,y_l)\\right)
+$$
+
+Substitute the implicit rewards:
+
+$$
+\\begin{aligned}
+P(y_w\\succ y_l\\mid x)
+=\\sigma\\Bigg(
+&\\beta\\log\\frac{\\pi^*(y_w\\mid x)}
+{\\pi_{\\mathrm{ref}}(y_w\\mid x)}
++\\beta\\log Z(x)\\\\
+-&\\beta\\log\\frac{\\pi^*(y_l\\mid x)}
+{\\pi_{\\mathrm{ref}}(y_l\\mid x)}
+-\\beta\\log Z(x)
+\\Bigg)
+\\end{aligned}
+$$
+
+The prompt-dependent normalising terms cancel:
+
+$$
+\\beta\\log Z(x)-\\beta\\log Z(x)=0
+$$
+
+Therefore:
+
+$$
+\\boxed{
+P(y_w\\succ y_l\\mid x)
+=
+\\sigma\\!\\left(
+\\beta\\left[
+\\log\\frac{\\pi^*(y_w\\mid x)}{\\pi_{\\mathrm{ref}}(y_w\\mid x)}
+-
+\\log\\frac{\\pi^*(y_l\\mid x)}{\\pi_{\\mathrm{ref}}(y_l\\mid x)}
+\\right]
+\\right)
+}
+$$
+
+### 5. Obtain the DPO loss
+
+In training, the optimal policy is represented by the current parameterised policy $\\pi_\\theta$. The model's preference probability is:
+
+$$
+P_\\theta(y_w\\succ y_l\\mid x)
+=
+\\sigma\\!\\left(
+\\beta\\left[
+\\log\\frac{\\pi_\\theta(y_w\\mid x)}{\\pi_{\\mathrm{ref}}(y_w\\mid x)}
+-
+\\log\\frac{\\pi_\\theta(y_l\\mid x)}{\\pi_{\\mathrm{ref}}(y_l\\mid x)}
+\\right]
+\\right)
+$$
+
+The negative log-likelihood for one preference pair is the DPO loss:
+
+$$
+\\boxed{
+\\mathcal{L}_{\\mathrm{DPO}}(\\theta)
+=
+-\\log\\sigma\\!\\left(
+\\beta\\left[
+\\log\\frac{\\pi_\\theta(y_w\\mid x)}{\\pi_{\\mathrm{ref}}(y_w\\mid x)}
+-
+\\log\\frac{\\pi_\\theta(y_l\\mid x)}{\\pi_{\\mathrm{ref}}(y_l\\mid x)}
+\\right]
+\\right)
+}
+$$
+
+For a dataset of preference pairs, average this loss over the examples.
+
+**Key interpretation:** DPO increases the chosen completion's log-probability relative to the reference policy, compared with the rejected completion. It learns directly from preference pairs without separately fitting a reward model and then running an explicit RL optimisation loop.
+
+### Assumptions and limitations
+
+The derivation uses an idealised KL-regularised optimum and a Bradley–Terry preference model. It does not imply that preference data are unbiased, that the reward captures every dimension of quality, or that the resulting policy is guaranteed to be safe or universally better.
 
 ### Manual exercises
 1. Derive each line above from the KL-regularised objective.
