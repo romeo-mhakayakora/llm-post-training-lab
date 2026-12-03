@@ -43,3 +43,13 @@ Teacher/student distillation notebook, prompt/response generation script, traine
 
 ## Compute allocation
 Laptop: distribution/loss tests, prompt inspection and small evaluation. Colab: teacher generation and student training if required. Cache only the selected subset and avoid generating a large synthetic corpus.
+
+## Part B — TRL comparison for distillation
+
+1. Complete custom hard-target SFT distillation and, if feasible, soft-target/logit distillation first.
+2. Inspect the installed TRL docs for a distillation trainer that supports the exact teacher/student architecture, tokenizer compatibility, and objective. Do not assume the class/API exists in every release.
+3. If compatible, run a small teacher/student experiment and align data, model revisions, temperature, masking, and evaluation with Part A.
+4. If no compatible trainer exists, use TRL `SFTTrainer` on the same hard teacher-generated demonstrations as a framework baseline. Clearly state that this is hard-target SFT, not soft-logit distillation.
+5. Compare student performance, teacher gap, runtime, and objective differences.
+
+**Deliverable:** versioned support check, framework run where compatible (or clearly labelled SFT baseline), and teacher/student comparison.
