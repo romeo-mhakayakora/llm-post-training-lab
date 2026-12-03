@@ -43,3 +43,14 @@ Research reproduction notebook, implementation, baseline comparison and paper-st
 
 ## Compute allocation
 Laptop for paper analysis, derivations, unit tests and small-scale experiments. Colab for GPU-backed experiments only where required. Prefer reproducing an objective or controlled algorithmic component over imitating a large-scale training run.
+
+## Framework comparison requirement
+
+For the selected paper reproduction, identify whether the core method has a corresponding supported TRL workflow in the pinned release.
+
+1. Keep the faithful/simplified research implementation separate from the framework reproduction.
+2. If the method maps to SFT, reward modelling, DPO, or GRPO, run the corresponding TRL trainer on a small aligned configuration when feasible.
+3. For REINFORCE/PPO or another method without a suitable supported trainer, document the support gap and compare your implementation with the closest official components; do not claim equivalence.
+4. Include a table distinguishing the paper method, your implementation, TRL workflow (if any), deviations, and evidence.
+
+**Deliverable:** research reproduction report with an explicit framework-equivalence and limitation section.
