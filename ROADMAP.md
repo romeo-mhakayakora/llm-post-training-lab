@@ -194,73 +194,73 @@ A tested pairwise loss, reward-model checkpoint or loss-level implementation, an
 Start from the KL-regularised objective for a prompt $x$:
 
 $
-\\mathbb{E}_{y\\sim\\pi(\\cdot\\mid x)}[r(x,y)]
+\mathbb{E}_{y\sim\pi(\cdot\mid x)}[r(x,y)]
 -
-\\beta D_{\\mathrm{KL}}\\!\\left(
-\\pi(\\cdot\\mid x)\\,\\|\\,\\pi_{\\mathrm{ref}}(\\cdot\\mid x)
-\\right)
+\beta D_{\mathrm{KL}}\!\left(
+\pi(\cdot\mid x)\,\|\,\pi_{\mathrm{ref}}(\cdot\mid x)
+\right)
 $
 
 Under the usual idealised assumptions, the optimal policy is:
 
 $
-\\boxed{
-\\pi^*(y\\mid x)
+\boxed{
+\pi^*(y\mid x)
 =
-\\frac{1}{Z(x)}\\pi_{\\mathrm{ref}}(y\\mid x)
-\\exp\\!\\left(\\frac{r(x,y)}{\\beta}\\right)
+\frac{1}{Z(x)}\pi_{\mathrm{ref}}(y\mid x)
+\exp\!\left(\frac{r(x,y)}{\beta}\right)
 }
 $
 
 Rearrange to obtain the implicit reward:
 
 $
-\\boxed{
+\boxed{
 r(x,y)
 =
-\\beta\\log\\frac{\\pi^*(y\\mid x)}{\\pi_{\\mathrm{ref}}(y\\mid x)}
+\beta\log\frac{\pi^*(y\mid x)}{\pi_{\mathrm{ref}}(y\mid x)}
 +
-\\beta\\log Z(x)
+\beta\log Z(x)
 }
 $
 
 Apply the Bradley–Terry preference model:
 
 $
-P(y_w\\succ y_l\\mid x)
+P(y_w\succ y_l\mid x)
 =
-\\sigma\\!\\left(r(x,y_w)-r(x,y_l)\\right)
+\sigma\!\left(r(x,y_w)-r(x,y_l)\right)
 $
 
 Because $Z(x)$ depends only on the prompt, its contribution cancels between the chosen completion $y_w$ and rejected completion $y_l$. The resulting preference probability is:
 
 $
-\\boxed{
-P(y_w\\succ y_l\\mid x)
+\boxed{
+P(y_w\succ y_l\mid x)
 =
-\\sigma\\!\\left(
-\\beta\\left[
-\\log\\frac{\\pi^*(y_w\\mid x)}{\\pi_{\\mathrm{ref}}(y_w\\mid x)}
+\sigma\!\left(
+\beta\left[
+\log\frac{\pi^*(y_w\mid x)}{\pi_{\mathrm{ref}}(y_w\mid x)}
 -
-\\log\\frac{\\pi^*(y_l\\mid x)}{\\pi_{\\mathrm{ref}}(y_l\\mid x)}
-\\right]
-\\right)
+\log\frac{\pi^*(y_l\mid x)}{\pi_{\mathrm{ref}}(y_l\mid x)}
+\right]
+\right)
 }
 $
 
-In the trainable objective, use the current policy $\\pi_\\theta$:
+In the trainable objective, use the current policy $\pi_\theta$:
 
 $
-\\boxed{
-\\mathcal{L}_{\\mathrm{DPO}}(\\theta)
+\boxed{
+\mathcal{L}_{\mathrm{DPO}}(\theta)
 =
--\\log\\sigma\\!\\left(
-\\beta\\left[
-\\log\\frac{\\pi_\\theta(y_w\\mid x)}{\\pi_{\\mathrm{ref}}(y_w\\mid x)}
+-\log\sigma\!\left(
+\beta\left[
+\log\frac{\pi_\theta(y_w\mid x)}{\pi_{\mathrm{ref}}(y_w\mid x)}
 -
-\\log\\frac{\\pi_\\theta(y_l\\mid x)}{\\pi_{\\mathrm{ref}}(y_l\\mid x)}
-\\right]
-\\right)
+\log\frac{\pi_\theta(y_l\mid x)}{\pi_{\mathrm{ref}}(y_l\mid x)}
+\right]
+\right)
 }
 $
 
