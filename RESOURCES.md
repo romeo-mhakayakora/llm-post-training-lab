@@ -26,7 +26,7 @@ This list is limited to resources that support **post-training language models**
 | DPO | [Direct Preference Optimization](https://arxiv.org/abs/2305.18290) |
 | IPO | [A General Theoretical Paradigm to Understand Learning from Human Preferences](https://arxiv.org/abs/2310.12036) |
 | KTO | [KTO: Model Alignment as Prospect Theoretic Optimization](https://arxiv.org/abs/2402.01306) |
-| SimPO | [SimPO: Simple Preference Optimization with a Reference-Free Reward](https://arxiv.org/abs/ the-paper-id-needs-verification) |
+| SimPO | [SimPO: Simple Preference Optimization with a Reference-Free Reward](https://arxiv.org/abs/2405.14734) |
 | GRPO / mathematical reasoning | [DeepSeekMath](https://arxiv.org/abs/2402.03300) |
 | Reasoning post-training | [DeepSeek-R1](https://arxiv.org/abs/2501.12948) |
 | GRPO analysis | [Dr. GRPO](https://arxiv.org/abs/2503.20783) |
