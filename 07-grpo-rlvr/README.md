@@ -91,3 +91,16 @@ Laptop: dataset generation, verifier, tensor-level losses, unit tests, and analy
 
 ## Completion gate
 You can trace a complete LLM RLVR/GRPO update from prompt to sampled completions, verified rewards, group advantages, masked token loss, and changed model parameters.
+
+## Part B — TRL assignment: `GRPOTrainer` with your verifier
+
+RLVR is the reward/verifier design, not a separate trainer. This assignment uses the verifier from Part A with TRL's GRPO workflow.
+
+1. Finish the task generator, independent verifier, adversarial tests, and custom GRPO calculations first.
+2. Adapt the same task dataset and verifier to the custom reward-function interface required by the installed `GRPOTrainer` release.
+3. Explicitly configure policy, KL/reference behaviour, generations per prompt, sampling settings, completion length, optimiser, and reward function. Record version-specific names/defaults.
+4. Run a genuine small-model GRPO update and verify model/adapter parameters changed.
+5. Evaluate custom and TRL runs on the same frozen tasks. Compare pass rate, reward, KL, completion length, group reward spread, zero-variance groups, memory, and runtime.
+6. Audit verifier exploitation and explain differences in advantage normalisation, loss reduction, clipping, or KL.
+
+**Deliverable:** GRPOTrainer config/run, verifier integration, trained adapter/checkpoint, held-out metrics, and custom-versus-TRL comparison.
