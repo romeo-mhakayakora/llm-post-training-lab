@@ -1,6 +1,6 @@
 # LLM Post-Training Lab
 
-A practical, mathematics-first laboratory for learning how to post-train small language models. The curriculum moves from supervised fine-tuning (SFT) through parameter-efficient fine-tuning, reward modelling, reinforcement learning, preference optimisation, verifiable-reward training, distillation, and research reproduction.
+A practical, mathematics-first laboratory for learning how to post-train small language models. The curriculum moves from supervised fine-tuning (SFT) through parameter-efficient fine-tuning, reward modelling, reinforcement learning, preference optimisation, verifiable-reward training, interactive agent training through external harnesses and environments, distillation, and research reproduction.
 
 > **Scope:** This repository focuses on training and evaluating models. It deliberately excludes inference optimisation and quantisation, which are separate learning tracks.
 
@@ -46,7 +46,7 @@ Start with 0.5B-scale experiments. Repeat only selected, well-understood experim
 | 04 | Reinforcement-learning foundations | Working MDP, return, policy-gradient, and REINFORCE implementations |
 | 05 | PPO | A tested clipped-policy optimisation implementation in a small environment |
 | 06 | Direct Preference Optimisation | A manual DPO loss and controlled preference-training experiment |
-| 07 | GRPO and RL with verifiable rewards | A small group-relative optimisation experiment with an explicit verifier |
+| 07 | GRPO, RLVR, and interactive agent training | Train a policy from sampled task trajectories and environment feedback, using verifiable rewards where possible |
 | 08 | Reward design and evaluation | Reward components, reward-hacking tests, and evaluation analysis |
 | 09 | Knowledge distillation | A teacher/student experiment with measured student behaviour |
 | 10 | Research reproduction | A clearly scoped reproduction of one paper's central idea |
@@ -54,6 +54,65 @@ Start with 0.5B-scale experiments. Repeat only selected, well-understood experim
 | 12 | Final engineering project | An integrated, tested post-training laboratory and technical report |
 
 The plan is a sequence of mastery milestones, not a deadline-driven checklist. Allow extra time when the derivations, tests, or evaluation are not yet understood.
+
+## Training through agent harnesses and interactive environments
+
+This is a **model-training topic**, not a second course on how to build AI agents. A separate agent course can cover agent architecture, planning, tool integration, orchestration, memory systems, and application engineering. Here, the question is: **how do we use an external harness and an interactive environment to generate experience, calculate learning signals, update a model, and measure whether its behaviour improves?**
+
+The harness is treated as part of the training setup. It provides the model with observations, exposes a defined action/tool interface, executes actions, returns results, and records trajectories. The model is the policy being trained; the harness is not itself the learning algorithm.
+
+### What this module will teach
+
+1. **Training loop and boundaries**
+   - Separate the policy/model, environment, harness, reward function, trainer, and evaluator.
+   - Trace one complete interaction: observation → model action → harness execution → environment result → next observation.
+   - Define episode boundaries, timeouts, resets, tool errors, and terminal success/failure.
+   - Understand which tokens belong to the model's action and which text is supplied by the environment.
+
+2. **Trajectory collection**
+   - Record prompts/observations, generated actions, tool calls, tool outputs, intermediate states, terminal outcomes, and rewards.
+   - Represent multi-step episodes and convert them into training examples.
+   - Collect on-policy rollouts from the current model and distinguish them from offline demonstrations or replayed trajectories.
+   - Handle truncation, failed tool calls, invalid actions, and incomplete episodes without silently labelling them as success.
+
+3. **Learning from interaction**
+   - Turn successful trajectories into supervised demonstrations for behavioural cloning or SFT.
+   - Use outcome rewards and, where justified, step-level/process rewards.
+   - Apply policy-gradient methods, PPO, and GRPO-style updates to interactive rollouts.
+   - Understand online training versus offline training, rollout freshness, reference policies, and why changing the policy changes the data it generates.
+   - Compare outcome-based learning with imitation of demonstrations.
+
+4. **Reward and verification**
+   - Build deterministic task verifiers when the environment exposes objectively checkable outcomes.
+   - Design reward functions for task completion, valid tool use, constraints, partial progress, and efficiency.
+   - Detect reward hacking, shortcut behaviour, reward sparsity, and misleading intermediate signals.
+   - Keep reward calculation separate from the model's natural-language claims about success.
+
+5. **Controlled experiments**
+   - Start with a small deterministic environment and a narrow action space before attempting complex browser or coding tasks.
+   - Compare a base/instruction model, SFT on successful trajectories, and an RL-updated policy.
+   - Measure task success, number of steps, invalid-action rate, tool-call correctness, and recovery after errors.
+   - Evaluate on held-out tasks and environment variations, not only the exact scenarios used for training.
+
+### Practical progression
+
+- **First:** build a tiny text-based environment with a few states, actions, and objectively verifiable goals. Implement the harness contract and trajectory logger.
+- **Next:** collect expert or scripted demonstrations and fine-tune a small policy with SFT.
+- **Then:** sample trajectories from the policy, score terminal outcomes with a verifier, and implement a small policy-gradient update. Progress to PPO or GRPO only after the rollout and reward pipeline is tested.
+- **Finally:** compare policies on held-out tasks and analyse failures, including cases where the agent appears successful in text but did not complete the environment task.
+
+The aim is to learn the mechanics of **training models through interaction**: rollout generation, trajectory datasets, reward assignment, policy updates, and evaluation. It is not to reproduce a production-grade agent framework or to cover every agent-building topic.
+
+### Expected deliverables
+
+- A documented, minimal harness/environment interface.
+- A trajectory schema and logger with example episodes.
+- A deterministic verifier and reward implementation.
+- An SFT-from-demonstrations experiment.
+- An interactive policy-optimisation experiment using a small environment.
+- A comparison report covering baselines, held-out task success, failure modes, and reward-hacking checks.
+
+
 
 ## Repository structure
 
