@@ -43,3 +43,15 @@ Public-ready GitHub repository, technical report, experiment matrix, reproducibl
 
 ## Compute allocation
 Laptop for repository engineering, reports, tests and small experiments. Colab for selected GPU-backed training runs. The project must remain reproducible without requiring a large model or continuous GPU access.
+
+## Required framework component of the final project
+
+The final project must include both a from-scratch implementation and a TRL implementation for at least one method with a suitable maintained trainer (prefer SFT, DPO, or GRPO based on the project objective).
+
+1. Select one method and justify why its TRL trainer is a valid match for the custom objective.
+2. Run both implementations from aligned starting checkpoints and data splits.
+3. Compare held-out behaviour, objective details, trainable parameters, runtime, memory, and failure modes.
+4. Include exact package versions and complete configs.
+5. If the project method is REINFORCE or PPO and no suitable trainer exists in the pinned release, keep the custom implementation and include a documented TRL support investigation instead of a fake framework reproduction.
+
+**Final deliverable:** paired implementation, reproducible comparison, raw evaluation outputs, and a report that clearly separates measured results from assumptions.
