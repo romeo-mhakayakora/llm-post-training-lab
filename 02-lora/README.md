@@ -42,3 +42,13 @@ Manual LoRA module with tests, PEFT notebook, adapter checkpoint, reload verific
 
 ## Compute allocation
 Laptop: matrix derivations, parameter counts and manual layer tests. Colab: model-level LoRA/QLoRA. Do not plan full 1.5B fine-tuning on the laptop.
+
+## Part B — TRL + PEFT assignment: LoRA SFT
+
+1. Keep your custom LoRA layer and tests as Part A; do not replace them with PEFT.
+2. Configure PEFT `LoraConfig` with an explicit rank, alpha, dropout, target-module list, and bias setting. Record the exact target modules discovered in the selected model.
+3. Run TRL `SFTTrainer` with the PEFT configuration on the same SFT data and starting checkpoint used for the custom LoRA experiment.
+4. Verify which parameters are trainable, count them, and confirm the base weights remain frozen.
+5. Compare adapter parameter count, training behaviour, held-out outputs, runtime, and memory against your custom LoRA integration.
+
+**Deliverable:** PEFT config and trained adapter, trainable-parameter report, and custom-LoRA-versus-PEFT comparison.
