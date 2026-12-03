@@ -1,45 +1,60 @@
-# Week 8 — Reward design, evaluation and reward hacking
+# Week 11 — Reward design and reward-model evaluation
+
+## Why this comes before RLVR and GRPO
+
+A policy-optimisation algorithm can optimise the signal it is given, including a flawed signal. Reward design and evaluation therefore come **before** the RLVR/GRPO training modules. This week asks whether the reward/verifier measures the behaviour the experiment actually intends to improve.
 
 ## Resources
-- [Sharon Zhou — Intro to Post-training](https://www.deeplearning.ai/courses/fine-tuning-and-reinforcement-learning-for-llms-intro-to-post-training) — evaluation and data-driven post-training modules.
-- [Yale CPSC 4880 schedule](https://nlp.cs.yale.edu/cpsc4880/schedule/)
-- [Chasing the Tail: Effective Rubric-based Reward Modeling](https://arxiv.org/search/?query=Chasing+the+Tail+Effective+Rubric-based+Reward+Modeling&searchtype=all)
-- [Rubrics as Rewards](https://arxiv.org/search/?query=Rubrics+as+Rewards+Reinforcement+Learning+Beyond+Verifiable+Domains&searchtype=all)
+- [InstructGPT](https://arxiv.org/abs/2203.02155)
+- [Learning to Summarize from Human Feedback](https://arxiv.org/abs/2009.01325)
+- [TRL documentation](https://huggingface.co/docs/trl/index)
+- [RewardBench](https://arxiv.org/abs/2403.13787)
 
 ## Theory to understand
-- Reward design, reward hacking and specification gaming.
-- Verifiable rewards, learned rewards, LLM-as-a-judge and rubric-based rewards.
-- Reward composition: correctness, format, process and task completion.
-- Correlation between reward score and actual task quality.
-- Generalisation, train/evaluation distribution separation and error analysis.
-- Why a reward can be measured accurately while still measuring the wrong thing.
+- Verifiable rewards, learned reward models, rubric-based rewards, and LLM-as-a-judge.
+- Reward hacking and specification gaming.
+- Reward composition, scaling, and conflicting objectives.
+- Correlation between reward scores and independent task quality.
+- Judge reliability, position bias, verbosity bias, prompt sensitivity, and calibration.
+- False positives: high reward despite incorrect or unhelpful output.
+- False negatives: low reward despite correct or useful output.
+- Reward over-optimisation and distribution shift.
+- Why a verifier can be deterministic and still encode the wrong specification.
 
 ## Manual work
-1. Design three reward functions for the same task.
-2. List the behaviour each reward encourages and at least two loopholes per reward.
-3. Construct examples where reward score and actual task quality disagree.
-4. Explain the difference between a reward-model score, verifier result and human preference.
-5. Propose an evaluation set that can reveal reward exploitation rather than merely confirm training performance.
+1. Write a reward specification for one narrow language-model task before writing code.
+2. Design at least three reward formulations for that task.
+3. List behaviours each formulation encourages and at least two loopholes per formulation.
+4. Construct examples where reward score and actual quality disagree.
+5. Explain the difference between reward-model score, verifier result, and human preference.
+6. Define an independent evaluation procedure that is not identical to the training reward.
 
 ## Implementation tasks
-1. Reuse the Week 7 arithmetic or interactive task and define intended success criteria before writing reward code.
-2. Implement separate correctness, format and task-completion reward functions.
-3. Implement a combined reward with explicit weights and documented ranges.
-4. Create adversarial examples that score highly while failing the real task.
-5. Measure reward score against independent correctness labels and task success.
-6. Build a small evaluation harness with fixed prompts, deterministic settings and repeatable scoring.
-7. Add held-out task templates and report performance separately from training-template results.
-8. Catalogue failure cases and propose reward changes; do not simply tune until the score rises.
+1. Implement separate correctness, format, and task-specific reward components.
+2. Add unit tests for edge cases and adversarially formatted completions.
+3. Build a small adversarial set designed to exploit the reward.
+4. Compare reward scores with independently computed labels or carefully reviewed human judgements.
+5. Measure false-positive and false-negative rates.
+6. Evaluate on held-out prompt templates and paraphrases.
+7. For judge-model rewards, test answer order, repeated judgements, and rubric sensitivity; do not treat a judge score as ground truth.
+8. Freeze the reward and evaluation protocol before the RLVR/GRPO experiment.
 
 ## Experiments
-- Vary reward weights and inspect behavioural changes.
-- Compare reward ranking against independent correctness labels.
-- Test generalisation on held-out question templates and environment configurations.
-- Measure false positives: high reward but incorrect/unsuccessful behaviour.
-- Measure false negatives: low reward despite a correct or useful result.
+- Vary reward weights and inspect behaviour, not just aggregate reward.
+- Compare reward ranking with independent correctness/preference labels.
+- Test generalisation to held-out prompts.
+- Inspect whether longer or more stylistically elaborate answers receive undeserved reward.
+- Preserve examples where reward and actual quality disagree.
 
-## Deliverable
-Reward evaluation framework, reward unit tests, adversarial test cases, failure-case catalogue, metrics and report explaining how reward quality was validated.
+## Deliverables
+- Reward specification.
+- Reward/verifier implementation and unit tests.
+- Adversarial test set.
+- Reward-versus-quality analysis.
+- Frozen evaluation protocol for later policy-optimisation experiments.
 
 ## Compute allocation
-Laptop for reward functions, evaluation harness and small model tests. Colab only for optional judge-model calls. Prefer deterministic verifiers wherever possible.
+Laptop for deterministic reward functions, test cases, and analysis. Optional judge-model calls may use Colab/API only when their cost and limitations are documented.
+
+## Completion gate
+Demonstrate a reward failure, detect it with independent evaluation, and explain why increasing the reward score alone is not proof of better model behaviour.
