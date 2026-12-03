@@ -1,0 +1,24 @@
+# Core numerical and training stack
+torch
+transformers
+datasets
+accelerate
+peft
+trl
+tokenizers
+huggingface_hub
+
+# Data and analysis
+numpy
+pandas
+matplotlib
+scikit-learn
+tqdm
+
+# Development and notebooks
+jupyterlab
+ipykernel
+pytest
+
+# Optional: environment/RL experiments
+gymnasium
