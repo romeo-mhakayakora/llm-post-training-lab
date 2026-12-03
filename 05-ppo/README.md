@@ -66,3 +66,14 @@ The clipped policy objective uses the minimum of the unclipped and clipped ratio
 
 ## Completion gate
 You can explain each term in an LLM PPO update, identify which policy generated the rollout, and show that prompt/padding tokens are correctly excluded.
+
+## Part B — TRL PPO support check (version-gated assignment)
+
+PPO APIs and support have changed across TRL releases. Do not assume that an old PPO tutorial or class is present in the pinned version.
+
+1. Record the installed TRL version and inspect its current documentation/API for a maintained PPO workflow compatible with the selected causal LM and PEFT setup.
+2. If a supported workflow exists, run a constrained comparison using the same policy family, task/reward function, and held-out evaluation set. Record every deviation from your custom PPO implementation.
+3. If no suitable maintained trainer exists, do not install an arbitrary old release just to satisfy this task. Instead, inspect the closest official reference implementation/components and document the missing pieces and API mismatch.
+4. In either case, compare the concepts and diagnostics: old/current log probabilities, ratio clipping, value/advantage handling, reference KL, rollout freshness, and evaluation.
+
+**Deliverable:** versioned support investigation and either a genuine compatible TRL PPO comparison or a documented explanation of why the framework run is not available. Your custom PPO implementation remains mandatory.
